@@ -15,12 +15,8 @@
 			"binding": "APP_KV",
 			// Created once via `wrangler kv namespace create treqlio-app-kv`
 			// (and `--preview` for local dev) — see docs/analytics-dashboard.md.
-			"id": "treqlio_app_kv",
+			"id": "c198e136f6d6443fa9a20d48b00a61ae",
 			"preview_id": "502b5e6ea47e451f8aac87d7bd904cc3"
-		},
-		{
-			"binding": "treqlio_app_kv",
-			"id": "c198e136f6d6443fa9a20d48b00a61ae"
 		}
 	]
 }
