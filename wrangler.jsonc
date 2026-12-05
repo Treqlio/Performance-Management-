@@ -1,22 +1,26 @@
 {
-  "$schema": "./node_modules/wrangler/config-schema.json",
-  // Treqlio marketing site, deployed as a Cloudflare Pages project. The
-  // Vite build output (dist/) is served as static assets; everything
-  // under functions/ becomes Pages Functions (one Worker per route).
-  "name": "treqlio",
-  "pages_build_output_dir": "dist",
-  "compatibility_date": "2026-11-01",
-  // No compatibility_flags: nodejs_compat is deliberately not enabled.
-  // Google service-account auth uses crypto.subtle (native), not the
-  // Node googleapis SDK, and password hashing uses native PBKDF2 instead
-  // of bcrypt, so the Node compat layer is never needed.
-  "kv_namespaces": [
-    {
-      "binding": "APP_KV",
-      // Created once via `wrangler kv namespace create treqlio-app-kv`
-      // (and `--preview` for local dev) — see docs/analytics-dashboard.md.
-      "id": "REPLACE_WITH_KV_NAMESPACE_ID",
-      "preview_id": "REPLACE_WITH_KV_PREVIEW_NAMESPACE_ID"
-    }
-  ]
+	"$schema": "./node_modules/wrangler/config-schema.json",
+	// Treqlio marketing site, deployed as a Cloudflare Pages project. The
+	// Vite build output (dist/) is served as static assets; everything
+	// under functions/ becomes Pages Functions (one Worker per route).
+	"name": "treqlio",
+	"pages_build_output_dir": "dist",
+	"compatibility_date": "2026-11-01",
+	// No compatibility_flags: nodejs_compat is deliberately not enabled.
+	// Google service-account auth uses crypto.subtle (native), not the
+	// Node googleapis SDK, and password hashing uses native PBKDF2 instead
+	// of bcrypt, so the Node compat layer is never needed.
+	"kv_namespaces": [
+		{
+			"binding": "APP_KV",
+			// Created once via `wrangler kv namespace create treqlio-app-kv`
+			// (and `--preview` for local dev) — see docs/analytics-dashboard.md.
+			"id": "treqlio_app_kv",
+			"preview_id": "502b5e6ea47e451f8aac87d7bd904cc3"
+		},
+		{
+			"binding": "treqlio_app_kv",
+			"id": "c198e136f6d6443fa9a20d48b00a61ae"
+		}
+	]
 }
