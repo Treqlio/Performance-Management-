@@ -1,0 +1,442 @@
+@import "tailwindcss";
+@plugin "tailwindcss-animate";
+
+/* ─── Dark mode: class-based (driven by next-themes adding .dark to <html>) */
+@custom-variant dark (&:is(.dark *));
+
+/* ─────────────────────────────────────────────────────────────────────────
+ * Treqlio Design Tokens
+ *
+ * Palette derivation: --color-teal-900 (#194a50) is sampled directly from
+ * the logo mark. Every other teal step is generated from that single hue
+ * (H 186.5°) so the scale reads as one material, not an arbitrary set of
+ * blues/greens. --color-signal-* is the deliberate counterpoint — a warm
+ * amber pulled from the logo's arrowhead, reserved for ONE meaning: a KPI
+ * target hit or a positive delta. It intentionally does not fill Tailwind/
+ * shadcn's `--color-accent` slot — that name is the standard shadcn subtle-
+ * hover token (used by ghost/outline button and badge hover states) and
+ * overloading it with an achievement color would make every hover state
+ * amber. See DESIGN_SYSTEM.md for the full rationale and contrast notes.
+ * ───────────────────────────────────────────────────────────────────────── */
+@theme {
+  /* Fonts
+   * display: Space Grotesk — headlines, section titles, hero KPI numbers.
+   * sans: Inter — body copy, forms, table content, UI labels.
+   * mono: JetBrains Mono — KPI values, deltas, timestamps, IDs (tabular figures). */
+  --font-display:
+    "Space Grotesk Variable", "Space Grotesk", ui-sans-serif, system-ui,
+    sans-serif;
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono:
+    "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+
+  /* Metric type sizes — paired with --font-mono + tabular-nums for KPI
+     figures on dashboard cards. Additive only; the rest of the type scale
+     stays on Tailwind's defaults so nothing already built shifts size. */
+  --text-metric-lg: 2.25rem;
+  --text-metric-lg--line-height: 1.1;
+  --text-metric-md: 1.5rem;
+  --text-metric-md--line-height: 1.15;
+
+  /* Border radius — role-based: sm inline controls, md (default) buttons/
+     inputs, lg cards, xl modals/popovers, 2xl hero panels, full pills. */
+  --radius: 0.5rem;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 16px);
+  --radius-full: 9999px;
+
+  /* Layout rhythm — sits on top of Tailwind's default 4px spacing scale;
+     covers the handful of layout decisions that recur across the
+     marketing and dashboard shells. */
+  --spacing-gutter: 1.5rem; /* mobile page gutter */
+  --spacing-gutter-lg: 2.5rem; /* desktop page gutter */
+  --spacing-section-sm: 3rem;
+  --spacing-section: 5rem;
+  --spacing-section-lg: 7.5rem;
+  --spacing-panel: 1.25rem; /* dashboard card internal padding */
+
+  /* Treqlio teal scale — H 186.5°, generated from the logo anchor at 900 */
+  --color-teal-50: #f5f9fa;
+  --color-teal-100: #e9f3f4;
+  --color-teal-200: #cee6e9;
+  --color-teal-300: #a4d5db;
+  --color-teal-400: #6fc3cd;
+  --color-teal-500: #38b3c2;
+  --color-teal-600: #2e8d99;
+  --color-teal-700: #266f78;
+  --color-teal-800: #205b62;
+  --color-teal-900: #194a50; /* exact logo value */
+  --color-teal-950: #122d31;
+
+  /* Signal scale — H 38°, from the logo arrowhead. Achievement / positive
+     delta only. Always pairs with dark text (contrast note below). */
+  --color-signal-50: #fef7ec;
+  --color-signal-100: #fcedd4;
+  --color-signal-200: #f9dca9;
+  --color-signal-300: #f6c674;
+  --color-signal-400: #f4b74e;
+  --color-signal-500: #f2a92c;
+  --color-signal-600: #e1940e;
+  --color-signal-700: #b6780c;
+  --color-signal-800: #956209;
+  --color-signal-900: #784f08;
+  --color-signal-950: #482f05;
+
+  /* Neutral scale — H 195°, low saturation. Cool-tinted so it sits
+     naturally next to teal instead of a default blue-black UI gray. */
+  --color-neutral-0: #ffffff;
+  --color-neutral-50: #fbfbfc;
+  --color-neutral-100: #f4f5f6;
+  --color-neutral-200: #e5e9eb;
+  --color-neutral-300: #ced6d9;
+  --color-neutral-400: #98a9ae;
+  --color-neutral-500: #697f86;
+  --color-neutral-600: #516167;
+  --color-neutral-700: #3d494d;
+  --color-neutral-800: #283133;
+  --color-neutral-900: #1b2022;
+  --color-neutral-950: #101314;
+  --color-neutral-1000: #070809;
+
+  /* Status scales — hue-shifted from brand teal so "on target"/"informational
+     teal UI" never get confused at a glance. Warning intentionally shares
+     the signal hue (both read as "amber"); the distinction between them is
+     context (caution vs. achievement), not color. */
+  --color-success-100: #e3f7ee;
+  --color-success-300: #a8e6c9;
+  --color-success-500: #2c9664;
+  --color-success-700: #1e6745;
+  --color-success-900: #123f2a;
+
+  --color-warning-100: var(--color-signal-100);
+  --color-warning-300: var(--color-signal-300);
+  --color-warning-500: var(--color-signal-600);
+  --color-warning-700: var(--color-signal-700);
+  --color-warning-900: var(--color-signal-900);
+
+  --color-danger-100: #fbe5e5;
+  --color-danger-300: #f0a3a5;
+  --color-danger-400: #e5686c;
+  --color-danger-500: #dd2c32;
+  --color-danger-700: #a71b20;
+  --color-danger-900: #691114;
+
+  /* Semantic color tokens — components reference these, never raw scale
+     steps directly, so theming (dark mode, future white-label tenants) is
+     a single edit here. */
+  --color-background: var(--color-neutral-50);
+  --color-foreground: var(--color-neutral-900);
+  --color-card: var(--color-neutral-0);
+  --color-card-foreground: var(--color-neutral-900);
+  --color-popover: var(--color-neutral-0);
+  --color-popover-foreground: var(--color-neutral-900);
+  --color-primary: var(
+    --color-teal-700
+  ); /* teal-500 fails AA (3.9:1) for white button text; 700 clears 5.8:1 */
+  --color-primary-foreground: var(--color-neutral-0);
+  --color-secondary: var(--color-teal-100);
+  --color-secondary-foreground: var(--color-teal-800);
+  --color-muted: var(--color-neutral-100);
+  --color-muted-foreground: var(
+    --color-neutral-600
+  ); /* neutral-500 is only 4.2:1 on white — under AA for sub-18px text */
+  --color-accent: var(
+    --color-teal-100
+  ); /* shadcn convention: subtle hover surface, NOT the Signal color */
+  --color-accent-foreground: var(--color-teal-800);
+  --color-destructive: var(--color-danger-500);
+  --color-destructive-foreground: var(--color-neutral-0);
+  --color-border: var(--color-neutral-200);
+  --color-input: var(--color-neutral-300);
+  --color-ring: var(--color-teal-500);
+  --color-brand: var(--color-teal-700);
+  --color-brand-foreground: var(--color-neutral-0);
+
+  /* Signal — achievement / positive-delta semantic pair. Dark text only:
+     white-on-signal-500 is 2.0:1 (fails AA); neutral-900-on-signal-500 is 8.2:1. */
+  --color-signal: var(--color-signal-500);
+  --color-signal-foreground: var(--color-neutral-900);
+
+  /* KPI status pairs (badges, status dots) */
+  --color-status-on-track: var(--color-success-500);
+  --color-status-on-track-bg: var(--color-success-100);
+  --color-status-at-risk: var(--color-warning-700);
+  --color-status-at-risk-bg: var(--color-warning-100);
+  --color-status-off-track: var(--color-danger-700);
+  --color-status-off-track-bg: var(--color-danger-100);
+  --color-status-not-started: var(--color-neutral-600);
+  --color-status-not-started-bg: var(--color-neutral-100);
+
+  /* Chart palette — brand color first so the "primary" series always reads
+     as on-brand; remaining steps chosen for pairwise distinctness. */
+  --color-chart-1: var(--color-teal-600);
+  --color-chart-2: var(--color-signal-500);
+  --color-chart-3: var(--color-success-500);
+  --color-chart-4: var(--color-teal-300);
+  --color-chart-5: var(--color-danger-400);
+
+  /* Sidebar — intentionally always-dark regardless of app theme (same
+     pattern as Linear/Vercel dashboards), so it is not overridden in .dark. */
+  --color-sidebar: var(--color-neutral-950);
+  --color-sidebar-foreground: var(--color-neutral-300);
+  --color-sidebar-primary: var(--color-teal-400);
+  --color-sidebar-primary-foreground: var(--color-neutral-950);
+  --color-sidebar-accent: var(--color-neutral-900);
+  --color-sidebar-accent-foreground: var(--color-neutral-100);
+  --color-sidebar-border: var(--color-neutral-800);
+  --color-sidebar-ring: var(--color-teal-400);
+
+  /* Hero — intentionally always-dark regardless of app theme, same
+     rationale as --color-sidebar above. The marketing hero is a fixed
+     "brand moment," not a themed UI surface, so it doesn't flip in
+     .dark. Foreground/muted are teal-tinted rather than pure gray so
+     text reads as sitting on the teal-950 surface, not a generic black. */
+  --color-hero: var(--color-teal-950);
+  --color-hero-foreground: var(--color-neutral-0);
+  --color-hero-muted-foreground: var(--color-teal-300);
+  --color-hero-border: var(--color-teal-800);
+  --color-hero-accent: var(--color-teal-400);
+
+  /* Shadows — tinted with the brand hue at low opacity instead of pure
+     black, so elevation reads as "lifted off a teal-tinted surface." */
+  --shadow-card:
+    0 1px 3px 0 rgb(25 74 80 / 0.07), 0 1px 2px -1px rgb(25 74 80 / 0.06);
+  --shadow-card-hover:
+    0 4px 8px -2px rgb(25 74 80 / 0.1), 0 2px 4px -2px rgb(25 74 80 / 0.06);
+  --shadow-lg:
+    0 12px 20px -6px rgb(25 74 80 / 0.1), 0 4px 8px -4px rgb(25 74 80 / 0.06);
+  --shadow-xl:
+    0 24px 36px -10px rgb(25 74 80 / 0.14), 0 8px 12px -6px rgb(25 74 80 / 0.08);
+  --shadow-teal-glow: 0 0 0 3px rgb(56 179 194 / 0.18);
+
+  /* Motion — decisive expo-out for anything entering or responding to
+     input; durations scale with the size of what's moving. */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+
+  --animate-fade-in: fade-in 0.22s var(--ease-out-quart);
+  --animate-slide-in-left: slide-in-left 0.3s var(--ease-out-quart);
+  --animate-slide-up: slide-up 0.36s var(--ease-out-expo);
+  --animate-scale-in: scale-in 0.15s var(--ease-out-expo);
+  --animate-shimmer: shimmer 1.8s linear infinite;
+  --animate-accordion-down: accordion-down 0.2s var(--ease-out-quart);
+  --animate-accordion-up: accordion-up 0.2s var(--ease-out-quart);
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes slide-in-left {
+    from {
+      opacity: 0;
+      transform: translateX(-8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+  @keyframes slide-up {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes scale-in {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  @keyframes shimmer {
+    0% {
+      background-position: -200% 0;
+    }
+    100% {
+      background-position: 200% 0;
+    }
+  }
+  @keyframes accordion-down {
+    from {
+      height: 0;
+    }
+    to {
+      height: var(--radix-accordion-content-height);
+    }
+  }
+  @keyframes accordion-up {
+    from {
+      height: var(--radix-accordion-content-height);
+    }
+    to {
+      height: 0;
+    }
+  }
+}
+
+/* ─── Dark mode token overrides ─────────────────────────────────────────── */
+.dark {
+  --color-background: var(--color-neutral-950);
+  --color-foreground: var(--color-neutral-100);
+  --color-card: var(--color-neutral-900);
+  --color-card-foreground: var(--color-neutral-100);
+  --color-popover: var(--color-neutral-900);
+  --color-popover-foreground: var(--color-neutral-100);
+  --color-primary: var(--color-teal-500);
+  --color-primary-foreground: var(--color-neutral-950);
+  --color-secondary: var(--color-teal-950);
+  --color-secondary-foreground: var(--color-teal-200);
+  --color-muted: var(--color-neutral-800);
+  --color-muted-foreground: var(--color-neutral-400);
+  --color-accent: var(--color-neutral-800);
+  --color-accent-foreground: var(--color-teal-200);
+  --color-destructive: var(--color-danger-500);
+  --color-destructive-foreground: var(--color-neutral-0);
+  --color-border: var(--color-neutral-800);
+  --color-input: var(--color-neutral-700);
+  --color-ring: var(--color-teal-400);
+  --color-brand: var(--color-teal-500);
+  --color-brand-foreground: var(--color-neutral-950);
+
+  --color-signal: var(--color-signal-400);
+  --color-signal-foreground: var(--color-neutral-950);
+
+  --color-status-on-track-bg: var(--color-success-900);
+  --color-status-at-risk-bg: var(--color-warning-900);
+  --color-status-off-track-bg: var(--color-danger-900);
+  --color-status-not-started-bg: var(--color-neutral-800);
+
+  --color-chart-1: var(--color-teal-400);
+  --color-chart-2: var(--color-signal-400);
+  --color-chart-3: var(--color-success-300);
+  --color-chart-4: var(--color-teal-200);
+  --color-chart-5: var(--color-danger-300);
+}
+
+/* ─── Base styles ────────────────────────────────────────────────────────── */
+/* Layered so Tailwind utilities (e.g. border-transparent) can still win —
+   an unlayered rule here would always beat @layer utilities regardless of
+   specificity, silently breaking any border-color override sitewide. */
+@layer base {
+  *,
+  *::before,
+  *::after {
+    border-color: var(--color-border);
+  }
+}
+
+html {
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-sans);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ─── Utility classes ────────────────────────────────────────────────────── */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--color-muted);
+}
+
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--color-muted-foreground) 8%, transparent) 50%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: var(--animate-shimmer);
+}
+
+.gradient-brand {
+  background: linear-gradient(
+    135deg,
+    var(--color-teal-700) 0%,
+    var(--color-teal-400) 100%
+  );
+}
+
+.glow-teal {
+  box-shadow: var(--shadow-teal-glow);
+}
+
+/* Faint structural grid for the dark hero surface — evokes a spreadsheet/
+   ledger grid (on-brand for a KPI-tracking product) without competing with
+   the dashboard preview on top of it. Opacity lives on the layer itself so
+   it composites once, not per-line. */
+.bg-grid-hero {
+  background-image:
+    linear-gradient(
+      to right,
+      color-mix(in srgb, var(--color-hero-accent) 14%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--color-hero-accent) 14%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 64px 64px;
+  mask-image: radial-gradient(
+    ellipse 80% 60% at 50% 0%,
+    black 40%,
+    transparent 100%
+  );
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+.text-pretty {
+  text-wrap: pretty;
+}

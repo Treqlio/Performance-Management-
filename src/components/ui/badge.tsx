@@ -1,0 +1,50 @@
+import * as React from "react";
+import { cva, type VariantProps } from "class-variance-authority";
+import { cn } from "@/utils";
+
+const badgeVariants = cva(
+  "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+  {
+    variants: {
+      variant: {
+        default:
+          "border-transparent bg-primary text-primary-foreground shadow hover:bg-primary/80",
+        secondary:
+          "border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80",
+        destructive:
+          "border-transparent bg-destructive text-destructive-foreground shadow hover:bg-destructive/80",
+        outline: "text-foreground",
+        /** Achievement / positive-delta only — e.g. "Target exceeded."
+         *  See DESIGN_SYSTEM.md for the Signal color's intended scope. */
+        signal: "border-transparent bg-signal-100 text-signal-900",
+        // KPI status variants — driven by the status-* design tokens, which
+        // already flip correctly in dark mode via globals.css, so no
+        // dark: overrides are needed here.
+        "on-track":
+          "border-transparent bg-[var(--color-status-on-track-bg)] text-[var(--color-status-on-track)]",
+        "at-risk":
+          "border-transparent bg-[var(--color-status-at-risk-bg)] text-[var(--color-status-at-risk)]",
+        "off-track":
+          "border-transparent bg-[var(--color-status-off-track-bg)] text-[var(--color-status-off-track)]",
+        "not-started":
+          "border-transparent bg-[var(--color-status-not-started-bg)] text-[var(--color-status-not-started)]",
+      },
+    },
+    defaultVariants: {
+      variant: "default",
+    },
+  }
+);
+
+export interface BadgeProps
+  extends
+    React.HTMLAttributes<HTMLDivElement>,
+    VariantProps<typeof badgeVariants> {}
+
+function Badge({ className, variant, ...props }: BadgeProps) {
+  return (
+    <div className={cn(badgeVariants({ variant }), className)} {...props} />
+  );
+}
+
+export { Badge, badgeVariants };

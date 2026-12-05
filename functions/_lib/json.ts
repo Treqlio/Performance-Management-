@@ -1,0 +1,13 @@
+export function jsonResponse(data: unknown, init?: ResponseInit): Response {
+  return new Response(JSON.stringify(data), {
+    ...init,
+    headers: {
+      "content-type": "application/json",
+      ...init?.headers,
+    },
+  });
+}
+
+export function errorResponse(message: string, status = 400): Response {
+  return jsonResponse({ error: message }, { status });
+}

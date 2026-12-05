@@ -1,0 +1,23 @@
+{
+  "name": "Treqlio",
+  "short_name": "Treqlio",
+  "description": "The modern KPI management platform. Replace spreadsheets with real-time performance intelligence.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fbfbfc",
+  "theme_color": "#194a50",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

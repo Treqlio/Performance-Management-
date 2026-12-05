@@ -1,0 +1,20 @@
+# Local-only secrets for `wrangler pages dev`. Copy this file to `.dev.vars`
+# (gitignored) and fill in real values — never commit `.dev.vars` itself.
+# See docs/analytics-dashboard.md for how to obtain each of these.
+
+# ─── Google service account (Sheets API) ──────────────────────────────────
+# The "client_email" field from the service-account JSON key.
+GOOGLE_CLIENT_EMAIL=treqlio-sheets@your-project.iam.gserviceaccount.com
+# The "private_key" field from the same JSON key, PEM format, with literal
+# \n line breaks kept as \n (do not replace them with real newlines here).
+GOOGLE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\nREPLACE\n-----END PRIVATE KEY-----\n"
+# The spreadsheet ID from its URL: https://docs.google.com/spreadsheets/d/<THIS>/edit
+GOOGLE_SHEET_ID=replace-with-your-spreadsheet-id
+
+# ─── Admin login ───────────────────────────────────────────────────────────
+ADMIN_USERNAME=admin
+# Output of `node scripts/hash-admin-password.mjs` — never a plaintext password.
+ADMIN_PASSWORD_HASH=pbkdf2$210000$REPLACE_SALT$REPLACE_HASH
+# Any long random string, used only to namespace session tokens. Generate
+# with e.g. `node -e "console.log(crypto.randomUUID()+crypto.randomUUID())"`.
+SESSION_SECRET=replace-with-a-long-random-string
