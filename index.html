@@ -44,8 +44,12 @@
     <meta name="twitter:image" content="https://treqlio.com/images/og.png" />
     <meta name="twitter:creator" content="@treqlio" />
 
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fbfbfc" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101314" />
+    <!-- Site is light-theme only (see src/components/providers/index.tsx) —
+         a single unconditional theme-color, and color-scheme so browser
+         chrome (scrollbars, form controls, address bar) doesn't switch to
+         dark on its own when the device's OS is in dark mode. -->
+    <meta name="theme-color" content="#fbfbfc" />
+    <meta name="color-scheme" content="light" />
 
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16x16.png" />
@@ -69,6 +73,116 @@
         "@type": "WebSite",
         "name": "Treqlio",
         "url": "https://treqlio.com"
+      }
+    </script>
+    <!-- Mirrors src/content/faq.ts exactly (same questions/answers rendered
+         on the page below) — keep the two in sync if that file changes.
+         Google restricted classic FAQ rich-result eligibility in 2023, so
+         this may not produce a visible snippet in search, but it's valid,
+         accurate markup that helps AI/answer-engine crawlers (GEO) parse
+         the real Q&A content directly. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What is Treqlio?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Treqlio is a KPI management system. It gives your team one place to set KPIs, assign owners and targets, track progress, and review results, instead of spreadsheets, chat threads and manual follow-ups."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Who is Treqlio for?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "HR teams first, and the managers, department heads, and founders who work alongside them: anyone who currently tracks employee and team KPIs in spreadsheets and wants something more structured, without the size or setup of a full enterprise performance suite."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I upload KPI data we already track in spreadsheets?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Bring in your existing employee and KPI data from CSV or Excel rather than re-entering it by hand."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is early access free?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Joining the early-access list is free and doesn't commit you to a purchase. We're using it to understand who Treqlio is for and build the product around real feedback, not to sell anything yet. We'll share pricing and terms before any paid pilot or subscription exists."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How is our performance information protected?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Your KPI and performance data belongs to your organization. We don't sell it, share it beyond what's needed to run the product, or use it for anything other than providing Treqlio to you. See our Privacy Policy for the full details."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is Treqlio an HRMS?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Treqlio isn't payroll, attendance, recruitment, or a general HR records system. It's a focused KPI and performance-tracking layer that sits alongside whatever HR tools you already use."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I manage KPIs for different departments?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. KPIs can belong to any department (Sales, Support, Marketing, Operations, HR, or others), each with its own owners, targets and measurement periods."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can employees have their own KPIs?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. KPIs can be owned by an individual or a team, and individual KPIs can roll up into team and organization-level goals."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can managers track team performance?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes, that's the core of Treqlio. Managers get a single view of who's on track, who's at risk, and who needs attention, without opening separate spreadsheets for each person or team."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How is Treqlio different from Excel?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A spreadsheet only knows what someone typed into it, and every summary has to be rebuilt by hand. In Treqlio, each KPI has one owner and one place to update it, so the number a manager sees during a review reflects the current state, not a file exported three weeks ago."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is Treqlio available yet?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Not yet. Treqlio is currently in development, and we don't have a confirmed launch date. We're building it directly alongside the HR teams and managers who join early access, so it reflects how KPIs are actually tracked and reviewed."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How can I join early access?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Fill out the short form below. It takes about two minutes and asks a few questions about how you manage KPIs today, so we can tell whether Treqlio is a good fit for your team."
+            }
+          }
+        ]
       }
     </script>
   </head>

@@ -77,7 +77,14 @@ export function SiteHeader() {
           ))}
         </nav>
 
-        <div className="flex items-center justify-self-end gap-2">
+        {/* `col-start-3` pins this to the grid's third track explicitly.
+            Without it, CSS Grid auto-placement skips the `<nav>` entirely
+            below md (it's `display:none`, so it isn't a grid item at all)
+            and auto-places this wrapper into the *second* track instead of
+            the third — the hamburger ends up stranded near the center of
+            the header on mobile, with a large empty gap to its right,
+            instead of flush against the right edge. */}
+        <div className="col-start-3 flex items-center justify-self-end gap-2">
           <div className="hidden md:block">
             <Button asChild size="sm">
               <a
