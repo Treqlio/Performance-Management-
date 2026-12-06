@@ -1,6 +1,6 @@
 import type { Env } from "../_lib/env";
 import { errorResponse, jsonResponse } from "../_lib/json";
-import { waitlistSchema } from "../_lib/validation";
+import { waitlistSchema, isPersonalEmailDomain } from "../_lib/validation";
 import { checkRateLimit } from "../_lib/rate-limit";
 import { cacheResponseBody, getCachedResponseBody } from "../_lib/dedupe";
 import { formatIst, getRequestIp } from "../_lib/identity";
@@ -25,8 +25,7 @@ interface WaitlistRequestBody {
 
 type SuccessBody = { ok: true; duplicate?: boolean; message?: string };
 
-const ALREADY_REGISTERED_MESSAGE =
-  "You're already on our early-access list. We'll share updates with you as soon as they're ready.";
+const ALREADY_REGISTERED_MESSAGE = "This email address is already registered.";
 
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const ip = getRequestIp(request);
@@ -68,6 +67,10 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 
   const input = parsed.data;
   const extra = body as WaitlistRequestBody;
+
+  if (isPersonalEmailDomain(input.email)) {
+    return errorResponse("Please use your official work email address.", 400);
+  }
 
   const leadId = crypto.randomUUID();
   const registrationPayload: RegistrationPayload = {

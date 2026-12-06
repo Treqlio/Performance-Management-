@@ -22,6 +22,45 @@ export const waitlistSchema = z.object({
 
 export type WaitlistInput = z.infer<typeof waitlistSchema>;
 
+// Kept in sync by hand with apps-script/Code.gs's PERSONAL_EMAIL_DOMAINS —
+// same reasoning as waitlistSchema above: the two runtimes can't share a
+// module. This is the primary enforcement point (checked before Apps
+// Script is ever called); Code.gs repeats the same check as a
+// defense-in-depth backstop.
+const PERSONAL_EMAIL_DOMAINS = new Set([
+  "gmail.com",
+  "googlemail.com",
+  "yahoo.com",
+  "yahoo.co.in",
+  "yahoo.co.uk",
+  "yahoo.co.jp",
+  "ymail.com",
+  "rocketmail.com",
+  "outlook.com",
+  "hotmail.com",
+  "hotmail.co.uk",
+  "live.com",
+  "live.co.uk",
+  "msn.com",
+  "rediffmail.com",
+  "icloud.com",
+  "me.com",
+  "mac.com",
+  "aol.com",
+  "protonmail.com",
+  "proton.me",
+  "gmx.com",
+  "gmx.net",
+  "yandex.com",
+  "yandex.ru",
+  "mail.com",
+]);
+
+export function isPersonalEmailDomain(email: string): boolean {
+  const domain = email.trim().toLowerCase().split("@").pop();
+  return domain ? PERSONAL_EMAIL_DOMAINS.has(domain) : false;
+}
+
 const analyticsPropertiesSchema = z.record(
   z.string(),
   z.union([z.string(), z.number(), z.boolean()])

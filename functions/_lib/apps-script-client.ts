@@ -37,8 +37,12 @@ export interface AppsScriptResult {
   ok: boolean;
   stored: boolean;
   duplicate?: boolean;
-  internalEmail?: "sent" | "failed";
-  visitorEmail?: "sent" | "failed";
+  // Matches Code.gs's actual attemptSend/recordFailureOrExhaustion/
+  // deferForQuota return statuses. Not currently branched on by
+  // functions/api/waitlist.ts — corrected here for accuracy only, no
+  // behavior change.
+  internalEmail?: "accepted" | "failed" | "exhausted" | "deferred";
+  visitorEmail?: "accepted" | "failed" | "exhausted" | "deferred";
   error?: string;
 }
 
