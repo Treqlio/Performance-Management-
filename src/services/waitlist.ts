@@ -3,6 +3,17 @@ import { getUtmParams } from "@/utils/utm-persistence";
 
 export class WaitlistSubmissionError extends Error {}
 
+export interface WaitlistSubmissionResult {
+  /** True when this email was already registered — the server did not
+   * create another lead row or send another pair of emails, so the UI
+   * should show a distinct "already on the list" message rather than
+   * the normal first-time success copy. */
+  duplicate: boolean;
+  /** Server-provided message to show instead of the default success
+   * copy, set only when `duplicate` is true. */
+  message?: string;
+}
+
 /**
  * Submits an early-access application (name, work email, company, role, company
  * size, current KPI-tracking method, and an optional free-text challenge) to
@@ -16,7 +27,7 @@ export class WaitlistSubmissionError extends Error {}
  */
 export async function submitWaitlistRequest(
   input: WaitlistInput
-): Promise<void> {
+): Promise<WaitlistSubmissionResult> {
   const idempotencyKey = crypto.randomUUID();
   const body = {
     ...input,
@@ -59,4 +70,11 @@ export async function submitWaitlistRequest(
       message ?? "Something went wrong. Please try again."
     );
   }
+
+  const successBody = await response
+    .json()
+    .then((data: { duplicate?: boolean; message?: string }) => data)
+    .catch(() => ({}) as { duplicate?: boolean; message?: string });
+
+  return { duplicate: successBody.duplicate === true, message: successBody.message };
 }

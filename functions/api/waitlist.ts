@@ -4,8 +4,7 @@ import { waitlistSchema } from "../_lib/validation";
 import { checkRateLimit } from "../_lib/rate-limit";
 import { cacheResponseBody, getCachedResponseBody } from "../_lib/dedupe";
 import { formatIst, getRequestIp } from "../_lib/identity";
-import { appendRows } from "../_lib/sheets";
-import { LEADS_COLUMNS, SHEET_NAMES, rowFromColumns } from "../_lib/sheets-schema";
+import { sendRegistrationToAppsScript, type RegistrationPayload } from "../_lib/apps-script-client";
 
 interface WaitlistRequestBody {
   name: string;
@@ -24,7 +23,10 @@ interface WaitlistRequestBody {
   };
 }
 
-type SuccessBody = { ok: true };
+type SuccessBody = { ok: true; duplicate?: boolean; message?: string };
+
+const ALREADY_REGISTERED_MESSAGE =
+  "You're already on our early-access list. We'll share updates with you as soon as they're ready.";
 
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const ip = getRequestIp(request);
@@ -68,37 +70,43 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const extra = body as WaitlistRequestBody;
 
   const leadId = crypto.randomUUID();
-  const row = rowFromColumns(LEADS_COLUMNS, {
-    "Lead ID": leadId,
-    "Submission Timestamp (IST)": formatIst(new Date()),
-    Name: input.name,
-    "Work Email": input.email,
-    Role: input.role,
-    Company: input.company,
-    "Number of Employees": input.companySize,
-    "Current Method": input.currentMethod,
-    "Biggest Challenge":
+  const registrationPayload: RegistrationPayload = {
+    leadId,
+    submittedAtIst: formatIst(new Date()),
+    name: input.name,
+    email: input.email,
+    role: input.role,
+    company: input.company,
+    companySize: input.companySize,
+    currentMethod: input.currentMethod,
+    biggestChallenge:
       input.biggestChallenge === "other" && input.biggestChallengeOther
         ? input.biggestChallengeOther
         : input.biggestChallenge,
-    "Landing Page": typeof extra.landingPage === "string" ? extra.landingPage : "",
-    "UTM Source": extra.utm?.source ?? "",
-    "UTM Medium": extra.utm?.medium ?? "",
-    "UTM Campaign": extra.utm?.campaign ?? "",
-    "Lead Status": "New",
-  });
+    landingPage: typeof extra.landingPage === "string" ? extra.landingPage : "",
+    utmSource: extra.utm?.source ?? "",
+    utmMedium: extra.utm?.medium ?? "",
+    utmCampaign: extra.utm?.campaign ?? "",
+  };
 
+  let appsScriptResult;
   try {
-    await appendRows(env, SHEET_NAMES.leads, [row]);
+    // Storage + both notification emails now happen inside the Apps
+    // Script Web App (apps-script/Code.gs) — it returns ok:true as long
+    // as the row was saved, even if one or both emails failed, so a
+    // visitor is never shown an error because of an email problem.
+    appsScriptResult = await sendRegistrationToAppsScript(env, registrationPayload);
   } catch (error) {
-    console.error("Failed to append waitlist lead", error);
+    console.error("Failed to forward waitlist registration to Apps Script", error);
     return errorResponse(
       "We couldn't save your submission. Please try again in a moment.",
       503
     );
   }
 
-  const responseBody: SuccessBody = { ok: true };
+  const responseBody: SuccessBody = appsScriptResult.duplicate
+    ? { ok: true, duplicate: true, message: ALREADY_REGISTERED_MESSAGE }
+    : { ok: true };
   if (idempotencyKey) {
     await cacheResponseBody(env, `dedupe:waitlist:${idempotencyKey}`, responseBody, 24 * 60 * 60);
   }

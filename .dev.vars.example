@@ -11,6 +11,17 @@ GOOGLE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\nREPLACE\n-----END PRIVATE KEY--
 # The spreadsheet ID from its URL: https://docs.google.com/spreadsheets/d/<THIS>/edit
 GOOGLE_SHEET_ID=replace-with-your-spreadsheet-id
 
+# ─── Registration storage/email (Apps Script) ─────────────────────────────
+# The deployed Web App's /exec URL (Apps Script editor → Deploy → New
+# deployment → Web app → Execute as "Me", Access "Anyone"). See
+# apps-script/README.md for the full setup.
+APPS_SCRIPT_URL=https://script.google.com/macros/s/REPLACE/exec
+# Any long random string (e.g. `node -e "console.log(crypto.randomUUID()+crypto.randomUUID())"`).
+# Must be set to the EXACT same value in the Apps Script project's Script
+# Properties as SHARED_SECRET — this is what authenticates Cloudflare's
+# requests to Apps Script, never put it in frontend code.
+APPS_SCRIPT_SHARED_SECRET=replace-with-a-long-random-string
+
 # ─── Admin login ───────────────────────────────────────────────────────────
 ADMIN_USERNAME=admin
 # Output of `node scripts/hash-admin-password.mjs` — never a plaintext password.

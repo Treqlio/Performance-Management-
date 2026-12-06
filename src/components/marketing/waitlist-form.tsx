@@ -65,6 +65,13 @@ export function WaitlistForm() {
   const { status, errorMessage, run, reset, isSubmitting, isSuccess } =
     useAsyncFormStatus();
   const hasStarted = React.useRef(false);
+  // Set alongside a successful submission that turned out to already be
+  // registered — overrides the default success copy below with the
+  // server's "already on the list" message instead. Reset whenever the
+  // visitor starts a fresh submission.
+  const [duplicateMessage, setDuplicateMessage] = React.useState<
+    string | null
+  >(null);
 
   function updateField<K extends keyof WaitlistInput>(
     key: K,
@@ -98,9 +105,13 @@ export function WaitlistForm() {
     setFieldErrors({});
 
     let succeeded = false;
+    setDuplicateMessage(null);
     await run(async () => {
       try {
-        await submitWaitlistRequest(result.data);
+        const submission = await submitWaitlistRequest(result.data);
+        if (submission.duplicate && submission.message) {
+          setDuplicateMessage(submission.message);
+        }
         succeeded = true;
       } catch (error) {
         trackEvent("form_submit_error", { reason: "network" });
@@ -124,14 +135,17 @@ export function WaitlistForm() {
         className="flex w-full flex-col items-center gap-3 rounded-[var(--radius-lg)] border border-teal-700 bg-teal-800/60 p-8 text-center"
       >
         <CheckCircle2 className="size-8 text-teal-200" />
-        <p className="font-medium text-white">{waitlistForm.successTitle}</p>
+        <p className="font-medium text-white">
+          {duplicateMessage ? "You're already on the list." : waitlistForm.successTitle}
+        </p>
         <p className="text-sm text-teal-100">
-          {waitlistForm.successDescription}
+          {duplicateMessage ?? waitlistForm.successDescription}
         </p>
         <button
           type="button"
           onClick={() => {
             setValues(initialValues);
+            setDuplicateMessage(null);
             reset();
           }}
           className="mt-1 rounded-sm text-sm font-medium text-teal-200 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300"

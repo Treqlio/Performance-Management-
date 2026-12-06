@@ -10,4 +10,10 @@ export interface Env {
   ADMIN_USERNAME: string;
   ADMIN_PASSWORD_HASH: string;
   SESSION_SECRET: string;
+  // Registration storage/email now goes through a Google Apps Script Web
+  // App instead of a direct Sheets write (see functions/_lib/apps-script-client.ts
+  // and apps-script/Code.gs) — GOOGLE_PRIVATE_KEY etc. above are unrelated
+  // to this and stay in use by events/public-stats/admin.
+  APPS_SCRIPT_URL: string;
+  APPS_SCRIPT_SHARED_SECRET: string;
 }
