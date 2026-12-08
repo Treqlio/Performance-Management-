@@ -32,6 +32,10 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const idempotencyKey = request.headers.get("Idempotency-Key");
 
   if (idempotencyKey) {
+    // getCachedResponseBody fails open internally (treats a KV error as
+    // a cache miss) — this is a replay convenience, not a security
+    // control; the authoritative duplicate-registration protection is
+    // Apps Script's own email-based check, which still runs regardless.
     const cached = await getCachedResponseBody<SuccessBody>(
       env,
       `dedupe:waitlist:${idempotencyKey}`
@@ -39,14 +43,23 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     if (cached) return jsonResponse(cached);
   }
 
-  const allowed = await checkRateLimit(env, `ratelimit:waitlist:${ip}`, {
+  const rateLimitResult = await checkRateLimit(env, `ratelimit:waitlist:${ip}`, {
     limit: 10,
     windowSeconds: 60 * 60,
   });
-  if (!allowed) {
+  if (rateLimitResult.status === "limited") {
     return errorResponse(
       "Too many submissions from this network. Please try again later.",
       429
+    );
+  }
+  if (rateLimitResult.status === "unavailable") {
+    // Fail CLOSED, per explicit approval: do not call Apps Script, do
+    // not create a lead, do not send registration emails.
+    return errorResponse(
+      "We're experiencing high load. Please try again in a few minutes.",
+      503,
+      { retryAfterSeconds: 60, quotaExhausted: rateLimitResult.quotaExceeded }
     );
   }
 
@@ -111,6 +124,10 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     ? { ok: true, duplicate: true, message: ALREADY_REGISTERED_MESSAGE }
     : { ok: true };
   if (idempotencyKey) {
+    // cacheResponseBody fails open internally — the registration already
+    // succeeded above regardless of whether this write succeeds; a
+    // failure here only means a retried identical request might call
+    // Apps Script again, which its own duplicate-email check absorbs.
     await cacheResponseBody(env, `dedupe:waitlist:${idempotencyKey}`, responseBody, 24 * 60 * 60);
   }
 

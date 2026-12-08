@@ -44,6 +44,7 @@ function col(columns: readonly string[], name: string): number {
 }
 
 const EVENT_COL = {
+  eventId: col(EVENTS_COLUMNS, "Event ID"),
   name: col(EVENTS_COLUMNS, "Event Name"),
   timestamp: col(EVENTS_COLUMNS, "Event Timestamp (IST)"),
   visitorId: col(EVENTS_COLUMNS, "Anonymous Visitor ID"),
@@ -63,6 +64,7 @@ const LEAD_COL = {
 };
 
 export interface EventRow {
+  eventId: string;
   name: string;
   dateKey: string;
   visitorId: string;
@@ -79,6 +81,7 @@ export interface EventRow {
 
 function parseEventRow(raw: string[]): EventRow {
   return {
+    eventId: raw[EVENT_COL.eventId] ?? "",
     name: raw[EVENT_COL.name] ?? "",
     dateKey: (raw[EVENT_COL.timestamp] ?? "").slice(0, 10),
     visitorId: raw[EVENT_COL.visitorId] ?? "",
@@ -94,16 +97,41 @@ function parseEventRow(raw: string[]): EventRow {
   };
 }
 
+/**
+ * Collapses rows sharing the same Event ID to the first occurrence.
+ * Event dedup happens here (reporting time) rather than at write time —
+ * the ingestion endpoint (functions/api/events.ts) no longer checks for
+ * duplicates before appending, so a genuinely retried batch can leave
+ * literal duplicate rows in the raw sheet. This is the single function
+ * every dashboard section (overview/traffic/behaviour/funnel/refresh)
+ * reads events through, so deduping here is sufficient for all of them —
+ * none of them read Website Events any other way (verified by inspection).
+ */
+function dedupeByEventId(rows: EventRow[]): EventRow[] {
+  const seen = new Set<string>();
+  const result: EventRow[] = [];
+  for (const row of rows) {
+    // A missing/blank Event ID (shouldn't happen — the ingestion schema
+    // requires one — but defensively) is never treated as a duplicate of
+    // another blank one, so it's never dropped.
+    if (row.eventId && seen.has(row.eventId)) continue;
+    if (row.eventId) seen.add(row.eventId);
+    result.push(row);
+  }
+  return result;
+}
+
 export async function fetchEventsInRange(
   env: Env,
   { startDate, endDate }: ResolvedRange,
   { includeSynthetic = false }: { includeSynthetic?: boolean } = {}
 ): Promise<EventRow[]> {
   const raw = await getRange(env, SHEET_NAMES.events, "A2:Z200000");
-  return raw
+  const filtered = raw
     .map(parseEventRow)
     .filter((row) => row.dateKey >= startDate && row.dateKey <= endDate)
     .filter((row) => includeSynthetic || !row.isSynthetic);
+  return dedupeByEventId(filtered);
 }
 
 export async function fetchLeadsInRange(

@@ -2,7 +2,6 @@ import type { Env } from "../_lib/env";
 import { errorResponse, jsonResponse } from "../_lib/json";
 import { eventsPayloadSchema, type EventPayload } from "../_lib/validation";
 import { checkRateLimit } from "../_lib/rate-limit";
-import { hasSeenAndMark } from "../_lib/dedupe";
 import { formatIst, getGeoInfo, getRequestIp, parseUserAgent } from "../_lib/identity";
 import { appendRows } from "../_lib/sheets";
 import { EVENTS_COLUMNS, SHEET_NAMES, rowFromColumns } from "../_lib/sheets-schema";
@@ -45,11 +44,15 @@ function buildRow(event: EventPayload, request: Request): (string | number)[] {
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const ip = getRequestIp(request);
 
-  const allowed = await checkRateLimit(env, `ratelimit:events:${ip}`, {
+  // Fail OPEN: analytics must never crash or block on a KV problem —
+  // "limited" still blocks (it's a genuine rate-limit hit), but
+  // "unavailable" (the KV store itself failed, e.g. daily write-quota
+  // exhaustion) just proceeds, since tracking is non-critical.
+  const rateLimitResult = await checkRateLimit(env, `ratelimit:events:${ip}`, {
     limit: 120,
     windowSeconds: 60,
   });
-  if (!allowed) return errorResponse("Rate limit exceeded", 429);
+  if (rateLimitResult.status === "limited") return errorResponse("Rate limit exceeded", 429);
 
   let body: unknown;
   try {
@@ -61,21 +64,16 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const parsed = eventsPayloadSchema.safeParse(body);
   if (!parsed.success) return errorResponse("Invalid event payload", 400);
 
-  const rows: (string | number)[][] = [];
-  let deduped = 0;
-
-  for (const event of parsed.data.events) {
-    const alreadySeen = await hasSeenAndMark(env, `dedupe:event:${event.eventId}`, 24 * 60 * 60);
-    if (alreadySeen) {
-      deduped += 1;
-      continue;
-    }
-    rows.push(buildRow(event, request));
-  }
+  // Event-ID deduplication now happens at reporting time (see
+  // _lib/aggregate.ts's fetchEventsInRange), not here — every validated
+  // event in the batch is appended unconditionally. A genuinely retried
+  // batch can produce duplicate rows in the raw sheet; every dashboard
+  // aggregation collapses them by Event ID before computing any metric.
+  const rows = parsed.data.events.map((event) => buildRow(event, request));
 
   if (rows.length > 0) {
     await appendRows(env, SHEET_NAMES.events, rows);
   }
 
-  return jsonResponse({ accepted: rows.length, deduped });
+  return jsonResponse({ accepted: rows.length });
 };

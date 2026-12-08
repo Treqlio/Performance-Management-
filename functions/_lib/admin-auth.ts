@@ -1,5 +1,6 @@
 import type { Env } from "./env";
-import { checkRateLimit } from "./rate-limit";
+import { checkRateLimit, type RateLimitOutcome } from "./rate-limit";
+import { logKvFailure } from "./kv-safety";
 
 const SESSION_TTL_SECONDS = 8 * 60 * 60; // 8 hours
 export const SESSION_COOKIE_NAME = "treqlio_admin_session";
@@ -67,7 +68,10 @@ interface SessionRecord {
   expiresAt: number;
 }
 
-export async function createSession(env: Env, username: string): Promise<string> {
+/** Returns null (rather than throwing) if the session can't be durably
+ * recorded — callers must treat that as "login did not complete" and
+ * never set a session cookie or report success in that case. */
+export async function createSession(env: Env, username: string): Promise<string | null> {
   const token = crypto.randomUUID() + crypto.randomUUID();
   const now = Date.now();
   const record: SessionRecord = {
@@ -75,26 +79,55 @@ export async function createSession(env: Env, username: string): Promise<string>
     createdAt: now,
     expiresAt: now + SESSION_TTL_SECONDS * 1000,
   };
-  await env.APP_KV.put(`session:${token}`, JSON.stringify(record), {
-    expirationTtl: SESSION_TTL_SECONDS,
-  });
+  try {
+    await env.APP_KV.put(`session:${token}`, JSON.stringify(record), {
+      expirationTtl: SESSION_TTL_SECONDS,
+    });
+  } catch (error) {
+    await logKvFailure(env, "session:put", "session", error);
+    return null;
+  }
   return token;
 }
 
+/** Fails CLOSED: any KV error, or a corrupted stored record, is treated
+ * identically to "no valid session" — never as "assume authenticated". */
 export async function verifySession(
   env: Env,
   token: string | null
 ): Promise<SessionRecord | null> {
   if (!token) return null;
-  const raw = await env.APP_KV.get(`session:${token}`);
+
+  let raw: string | null;
+  try {
+    raw = await env.APP_KV.get(`session:${token}`);
+  } catch (error) {
+    await logKvFailure(env, "session:get", "session", error);
+    return null;
+  }
   if (!raw) return null;
-  const record = JSON.parse(raw) as SessionRecord;
+
+  let record: SessionRecord;
+  try {
+    record = JSON.parse(raw) as SessionRecord;
+  } catch (error) {
+    await logKvFailure(env, "session:parse", "session", error);
+    return null;
+  }
+
   if (record.expiresAt < Date.now()) return null;
   return record;
 }
 
+/** Best-effort: if the delete itself fails, the cookie is still cleared
+ * client-side by the caller regardless, so the browser forgets the
+ * session either way; the KV record simply expires on its own TTL. */
 export async function destroySession(env: Env, token: string): Promise<void> {
-  await env.APP_KV.delete(`session:${token}`);
+  try {
+    await env.APP_KV.delete(`session:${token}`);
+  } catch (error) {
+    await logKvFailure(env, "session:delete", "session", error);
+  }
 }
 
 export function readSessionCookie(request: Request): string | null {
@@ -115,20 +148,35 @@ export function clearSessionCookieHeader(): string {
   return `${SESSION_COOKIE_NAME}=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0`;
 }
 
-/** Caps login attempts per-IP and per-username independently (defends
- * against both a single attacker and distributed credential stuffing). */
+/**
+ * Caps login attempts per-IP and per-username independently (defends
+ * against both a single attacker and distributed credential stuffing).
+ * Fails CLOSED: if either check can't be performed ("unavailable" —
+ * the KV store itself is the thing that failed, not a normal rate
+ * limit), the overall result is "unavailable" and the caller must
+ * refuse the login attempt without ever checking the password.
+ *
+ * Short-circuits on the IP check alone being "limited" or
+ * "unavailable" — this IP is already being refused either way, so the
+ * username counter doesn't need to be touched for it. This does not
+ * weaken the username-based protection: a distributed attack (many
+ * IPs, one username) is caught because each of those IPs reaches this
+ * point under its OWN (not-yet-limited) IP check, so the username
+ * counter still accumulates across them exactly as before.
+ */
 export async function checkLoginRateLimit(
   env: Env,
   ip: string,
   username: string
-): Promise<boolean> {
-  const ipOk = await checkRateLimit(env, `login-attempts:ip:${ip}`, {
+): Promise<RateLimitOutcome> {
+  const ipResult = await checkRateLimit(env, `login-attempts:ip:${ip}`, {
     limit: 10,
     windowSeconds: 15 * 60,
   });
-  const userOk = await checkRateLimit(env, `login-attempts:user:${username}`, {
+  if (ipResult.status !== "allowed") return ipResult;
+
+  return checkRateLimit(env, `login-attempts:user:${username}`, {
     limit: 10,
     windowSeconds: 15 * 60,
   });
-  return ipOk && userOk;
 }

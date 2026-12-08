@@ -29,9 +29,18 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 
   const { username, password } = parsed.data;
 
-  const allowed = await checkLoginRateLimit(env, ip, username);
-  if (!allowed) {
+  const rateLimitResult = await checkLoginRateLimit(env, ip, username);
+  if (rateLimitResult.status === "limited") {
     return errorResponse("Too many attempts. Try again later.", 429);
+  }
+  if (rateLimitResult.status === "unavailable") {
+    // Fail CLOSED — brute-force protection could not be verified, so the
+    // password is never checked and no session is ever created here.
+    return errorResponse(
+      "Login is temporarily unavailable. Please try again shortly.",
+      503,
+      { retryAfterSeconds: 60, quotaExhausted: rateLimitResult.quotaExceeded }
+    );
   }
 
   const isValidUsername = username === env.ADMIN_USERNAME;
@@ -42,6 +51,15 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   }
 
   const token = await createSession(env, username);
+  if (!token) {
+    // The session could not be durably recorded — do not claim success
+    // or set a cookie for a session that doesn't really exist.
+    return errorResponse(
+      "Login is temporarily unavailable. Please try again shortly.",
+      503,
+      { retryAfterSeconds: 60 }
+    );
+  }
 
   return jsonResponse(
     { ok: true },
