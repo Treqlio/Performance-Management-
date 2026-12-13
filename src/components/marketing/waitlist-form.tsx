@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAsyncFormStatus } from "@/hooks";
 import { waitlistSchema, type WaitlistInput } from "@/validations/waitlist";
-import { submitWaitlistRequest } from "@/services/waitlist";
+import { submitWaitlistRequest, WaitlistSubmissionError } from "@/services/waitlist";
 import { waitlistForm } from "@/content/waitlist";
 import { trackEvent } from "@/utils/analytics";
 import { cn } from "@/utils";
@@ -104,7 +104,11 @@ export function WaitlistForm() {
     }
     setFieldErrors({});
 
-    let succeeded = false;
+    // Only a genuinely NEW lead — per the authoritative backend response,
+    // never inferred client-side — counts toward generate_lead. A duplicate
+    // email is still a successful, correctly-handled submission; it just
+    // isn't a second conversion.
+    let isNewLead = false;
     setDuplicateMessage(null);
     await run(async () => {
       try {
@@ -112,14 +116,16 @@ export function WaitlistForm() {
         if (submission.duplicate && submission.message) {
           setDuplicateMessage(submission.message);
         }
-        succeeded = true;
+        isNewLead = !submission.duplicate;
       } catch (error) {
-        trackEvent("form_submit_error", { reason: "network" });
+        trackEvent("form_submit_error", {
+          reason: error instanceof WaitlistSubmissionError ? error.reason : "network",
+        });
         throw error;
       }
     });
 
-    if (succeeded) {
+    if (isNewLead) {
       trackEvent("early_access_signup_success");
       trackEvent("form_submit_success");
     }

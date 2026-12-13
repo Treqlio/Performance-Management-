@@ -5,7 +5,14 @@ import { backoffDelayMs, delay, hasRetryAfter } from "@/utils/retry-backoff";
 const RETRY_BASE_DELAY_MS = 300;
 const RETRY_MAX_DELAY_MS = 1000;
 
-export class WaitlistSubmissionError extends Error {}
+export class WaitlistSubmissionError extends Error {
+  readonly reason: "server" | "network";
+
+  constructor(message: string, reason: "server" | "network") {
+    super(message);
+    this.reason = reason;
+  }
+}
 
 export interface WaitlistSubmissionResult {
   /** True when this email was already registered — the server did not
@@ -69,7 +76,8 @@ export async function submitWaitlistRequest(
       response = await attempt();
     } catch {
       throw new WaitlistSubmissionError(
-        "We couldn't reach the server. Check your connection and try again."
+        "We couldn't reach the server. Check your connection and try again.",
+        "network"
       );
     }
   }
@@ -80,7 +88,8 @@ export async function submitWaitlistRequest(
       .then((data: { error?: string }) => data.error)
       .catch(() => undefined);
     throw new WaitlistSubmissionError(
-      message ?? "Something went wrong. Please try again."
+      message ?? "Something went wrong. Please try again.",
+      "server"
     );
   }
 
