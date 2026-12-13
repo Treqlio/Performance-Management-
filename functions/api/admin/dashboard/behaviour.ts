@@ -19,6 +19,6 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     return jsonResponse(data);
   } catch (error) {
     console.error("behaviour aggregate failed", error);
-    return errorResponse("Unable to reach Google Sheets. Try again or check Configuration.", 502);
+    return errorResponse("Unable to reach the database. Try again or check Configuration.", 502);
   }
 };

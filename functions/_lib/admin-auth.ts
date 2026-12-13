@@ -1,9 +1,11 @@
 import type { Env } from "./env";
-import { checkRateLimit, type RateLimitOutcome } from "./rate-limit";
-import { logKvFailure } from "./kv-safety";
+import { checkRateLimit, type RateLimitOutcome } from "./db-rate-limit";
+import { createSession, destroySession, verifySession, type SessionRecord } from "./db-sessions";
 
-const SESSION_TTL_SECONDS = 8 * 60 * 60; // 8 hours
+export const SESSION_TTL_SECONDS = 8 * 60 * 60; // 8 hours
 export const SESSION_COOKIE_NAME = "treqlio_admin_session";
+
+export { createSession, destroySession, verifySession, type SessionRecord };
 
 function fromBase64(value: string): Uint8Array {
   const binary = atob(value);
@@ -18,6 +20,12 @@ function timingSafeEqual(a: Uint8Array, b: Uint8Array): boolean {
   for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
   return diff === 0;
 }
+
+// Cloudflare Workers' crypto.subtle.deriveBits rejects PBKDF2 calls above
+// 100,000 iterations (throws NotSupportedError) — this is a hard platform
+// ceiling, not a tunable choice. scripts/hash-admin-password.mjs must never
+// generate a hash above this; keep the two values in sync by hand.
+const MAX_PBKDF2_ITERATIONS = 100_000;
 
 async function derivePbkdf2(
   password: string,
@@ -55,79 +63,26 @@ export async function verifyPassword(
   const iterations = Number.parseInt(parts[1], 10);
   if (!Number.isFinite(iterations) || iterations <= 0) return false;
 
+  if (iterations > MAX_PBKDF2_ITERATIONS) {
+    // This hash was generated with more iterations than this runtime can
+    // ever derive (see MAX_PBKDF2_ITERATIONS above) — no password will
+    // ever verify against it here. Fail as invalid-credentials instead of
+    // letting deriveBits throw and crash the request with a 500. Fixing
+    // this requires regenerating ADMIN_PASSWORD_HASH via
+    // scripts/hash-admin-password.mjs (now capped at 100,000) and setting
+    // it with `wrangler pages secret put ADMIN_PASSWORD_HASH` — never
+    // automatically, since that needs the real admin password.
+    console.error(
+      `ADMIN_PASSWORD_HASH uses ${iterations} PBKDF2 iterations, exceeding the ${MAX_PBKDF2_ITERATIONS} this runtime supports. Regenerate it with scripts/hash-admin-password.mjs.`
+    );
+    return false;
+  }
+
   const salt = fromBase64(parts[2]);
   const expected = fromBase64(parts[3]);
   const actual = await derivePbkdf2(password, salt, iterations);
 
   return timingSafeEqual(actual, expected);
-}
-
-interface SessionRecord {
-  username: string;
-  createdAt: number;
-  expiresAt: number;
-}
-
-/** Returns null (rather than throwing) if the session can't be durably
- * recorded — callers must treat that as "login did not complete" and
- * never set a session cookie or report success in that case. */
-export async function createSession(env: Env, username: string): Promise<string | null> {
-  const token = crypto.randomUUID() + crypto.randomUUID();
-  const now = Date.now();
-  const record: SessionRecord = {
-    username,
-    createdAt: now,
-    expiresAt: now + SESSION_TTL_SECONDS * 1000,
-  };
-  try {
-    await env.APP_KV.put(`session:${token}`, JSON.stringify(record), {
-      expirationTtl: SESSION_TTL_SECONDS,
-    });
-  } catch (error) {
-    await logKvFailure(env, "session:put", "session", error);
-    return null;
-  }
-  return token;
-}
-
-/** Fails CLOSED: any KV error, or a corrupted stored record, is treated
- * identically to "no valid session" — never as "assume authenticated". */
-export async function verifySession(
-  env: Env,
-  token: string | null
-): Promise<SessionRecord | null> {
-  if (!token) return null;
-
-  let raw: string | null;
-  try {
-    raw = await env.APP_KV.get(`session:${token}`);
-  } catch (error) {
-    await logKvFailure(env, "session:get", "session", error);
-    return null;
-  }
-  if (!raw) return null;
-
-  let record: SessionRecord;
-  try {
-    record = JSON.parse(raw) as SessionRecord;
-  } catch (error) {
-    await logKvFailure(env, "session:parse", "session", error);
-    return null;
-  }
-
-  if (record.expiresAt < Date.now()) return null;
-  return record;
-}
-
-/** Best-effort: if the delete itself fails, the cookie is still cleared
- * client-side by the caller regardless, so the browser forgets the
- * session either way; the KV record simply expires on its own TTL. */
-export async function destroySession(env: Env, token: string): Promise<void> {
-  try {
-    await env.APP_KV.delete(`session:${token}`);
-  } catch (error) {
-    await logKvFailure(env, "session:delete", "session", error);
-  }
 }
 
 export function readSessionCookie(request: Request): string | null {
@@ -152,7 +107,7 @@ export function clearSessionCookieHeader(): string {
  * Caps login attempts per-IP and per-username independently (defends
  * against both a single attacker and distributed credential stuffing).
  * Fails CLOSED: if either check can't be performed ("unavailable" —
- * the KV store itself is the thing that failed, not a normal rate
+ * the D1 store itself is the thing that failed, not a normal rate
  * limit), the overall result is "unavailable" and the caller must
  * refuse the login attempt without ever checking the password.
  *

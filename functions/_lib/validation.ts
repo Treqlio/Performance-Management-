@@ -61,10 +61,20 @@ export function isPersonalEmailDomain(email: string): boolean {
   return domain ? PERSONAL_EMAIL_DOMAINS.has(domain) : false;
 }
 
-const analyticsPropertiesSchema = z.record(
-  z.string(),
-  z.union([z.string(), z.number(), z.boolean()])
-);
+// Bounds on the free-form "properties" bag so a client can't inflate a
+// single event's size arbitrarily despite the 25-event batch cap below —
+// part of preventing oversized requests from reaching Google Sheets.
+const MAX_PROPERTY_ENTRIES = 20;
+const MAX_PROPERTY_STRING_LENGTH = 500;
+
+const analyticsPropertiesSchema = z
+  .record(
+    z.string().max(100),
+    z.union([z.string().max(MAX_PROPERTY_STRING_LENGTH), z.number(), z.boolean()])
+  )
+  .refine((obj) => Object.keys(obj).length <= MAX_PROPERTY_ENTRIES, {
+    message: `Too many event properties (max ${MAX_PROPERTY_ENTRIES}).`,
+  });
 
 const eventSchema = z.object({
   eventId: z.string().min(1).max(100),

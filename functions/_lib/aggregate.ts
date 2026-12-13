@@ -1,14 +1,9 @@
 import type { Env } from "./env";
 import { istDateKey } from "./identity";
-import { appendRows, findRowIndexByFirstColumn, getRange, updateRange } from "./sheets";
-import {
-  DAILY_SUMMARY_COLUMNS,
-  EVENTS_COLUMNS,
-  LEADS_COLUMNS,
-  SHEET_NAMES,
-  rowFromColumns,
-} from "./sheets-schema";
-import { getCachedResponseBody, cacheResponseBody } from "./dedupe";
+import { fetchEventsInRange as dbFetchEventsInRange } from "./db-events";
+import { fetchLeadsInRange as dbFetchLeadsInRange } from "./db-leads";
+import { upsertDailySummaryRow } from "./db-daily-summary";
+import { getCachedResponseBody, cacheResponseBody } from "./db-cache";
 
 export type DateRangeKey = "today" | "7d" | "30d" | "90d" | "custom";
 
@@ -39,30 +34,6 @@ export function resolveDateRange(
   return { startDate: istDateKey(start), endDate: today };
 }
 
-function col(columns: readonly string[], name: string): number {
-  return columns.indexOf(name);
-}
-
-const EVENT_COL = {
-  eventId: col(EVENTS_COLUMNS, "Event ID"),
-  name: col(EVENTS_COLUMNS, "Event Name"),
-  timestamp: col(EVENTS_COLUMNS, "Event Timestamp (IST)"),
-  visitorId: col(EVENTS_COLUMNS, "Anonymous Visitor ID"),
-  sessionId: col(EVENTS_COLUMNS, "Session ID"),
-  pageUrl: col(EVENTS_COLUMNS, "Page URL"),
-  referrer: col(EVENTS_COLUMNS, "Referrer URL"),
-  device: col(EVENTS_COLUMNS, "Device Category"),
-  browser: col(EVENTS_COLUMNS, "Browser"),
-  utmSource: col(EVENTS_COLUMNS, "UTM Source"),
-  utmMedium: col(EVENTS_COLUMNS, "UTM Medium"),
-  scrollPercentage: col(EVENTS_COLUMNS, "Scroll Percentage"),
-  isSynthetic: col(EVENTS_COLUMNS, "Is Synthetic"),
-};
-
-const LEAD_COL = {
-  timestamp: col(LEADS_COLUMNS, "Submission Timestamp (IST)"),
-};
-
 export interface EventRow {
   eventId: string;
   name: string;
@@ -79,70 +50,21 @@ export interface EventRow {
   isSynthetic: boolean;
 }
 
-function parseEventRow(raw: string[]): EventRow {
-  return {
-    eventId: raw[EVENT_COL.eventId] ?? "",
-    name: raw[EVENT_COL.name] ?? "",
-    dateKey: (raw[EVENT_COL.timestamp] ?? "").slice(0, 10),
-    visitorId: raw[EVENT_COL.visitorId] ?? "",
-    sessionId: raw[EVENT_COL.sessionId] ?? "",
-    pageUrl: raw[EVENT_COL.pageUrl] ?? "",
-    referrer: raw[EVENT_COL.referrer] ?? "",
-    device: raw[EVENT_COL.device] ?? "",
-    browser: raw[EVENT_COL.browser] ?? "",
-    utmSource: raw[EVENT_COL.utmSource] ?? "",
-    utmMedium: raw[EVENT_COL.utmMedium] ?? "",
-    scrollPercentage: raw[EVENT_COL.scrollPercentage] ?? "",
-    isSynthetic: raw[EVENT_COL.isSynthetic] === "TRUE",
-  };
-}
-
 /**
- * Collapses rows sharing the same Event ID to the first occurrence.
- * Event dedup happens here (reporting time) rather than at write time —
- * the ingestion endpoint (functions/api/events.ts) no longer checks for
- * duplicates before appending, so a genuinely retried batch can leave
- * literal duplicate rows in the raw sheet. This is the single function
- * every dashboard section (overview/traffic/behaviour/funnel/refresh)
- * reads events through, so deduping here is sufficient for all of them —
- * none of them read Website Events any other way (verified by inspection).
+ * Indexed D1 query (see _lib/db-events.ts) — event dedup now happens at
+ * write time via the `events.event_id` UNIQUE constraint, not here, so
+ * callers no longer need a read-time dedup pass.
  */
-function dedupeByEventId(rows: EventRow[]): EventRow[] {
-  const seen = new Set<string>();
-  const result: EventRow[] = [];
-  for (const row of rows) {
-    // A missing/blank Event ID (shouldn't happen — the ingestion schema
-    // requires one — but defensively) is never treated as a duplicate of
-    // another blank one, so it's never dropped.
-    if (row.eventId && seen.has(row.eventId)) continue;
-    if (row.eventId) seen.add(row.eventId);
-    result.push(row);
-  }
-  return result;
-}
-
 export async function fetchEventsInRange(
   env: Env,
-  { startDate, endDate }: ResolvedRange,
-  { includeSynthetic = false }: { includeSynthetic?: boolean } = {}
+  range: ResolvedRange,
+  options: { includeSynthetic?: boolean } = {}
 ): Promise<EventRow[]> {
-  const raw = await getRange(env, SHEET_NAMES.events, "A2:Z200000");
-  const filtered = raw
-    .map(parseEventRow)
-    .filter((row) => row.dateKey >= startDate && row.dateKey <= endDate)
-    .filter((row) => includeSynthetic || !row.isSynthetic);
-  return dedupeByEventId(filtered);
+  return dbFetchEventsInRange(env, range, options);
 }
 
-export async function fetchLeadsInRange(
-  env: Env,
-  { startDate, endDate }: ResolvedRange
-): Promise<string[][]> {
-  const raw = await getRange(env, SHEET_NAMES.leads, "A2:Z200000");
-  return raw.filter((row) => {
-    const dateKey = (row[LEAD_COL.timestamp] ?? "").slice(0, 10);
-    return dateKey >= startDate && dateKey <= endDate;
-  });
+export async function fetchLeadsInRange(env: Env, range: ResolvedRange) {
+  return dbFetchLeadsInRange(env, range);
 }
 
 const CTA_EVENTS = new Set([
@@ -335,10 +257,9 @@ function eachDateInRange({ startDate, endDate }: ResolvedRange): string[] {
 }
 
 /**
- * Idempotently recomputes and overwrites (never increments) a single
- * date's Daily Summary row from that date's raw events/leads. Safe to call
- * repeatedly or concurrently — "avoid double counting" holds because each
- * call fully replaces the row rather than adding to it.
+ * Idempotently recomputes and overwrites a single date's Daily Summary
+ * row from that date's raw events/leads. Safe to call repeatedly or
+ * concurrently — see _lib/db-daily-summary.ts's upsertDailySummaryRow.
  */
 export async function upsertDailySummaryForDate(env: Env, dateKey: string): Promise<void> {
   const range: ResolvedRange = { startDate: dateKey, endDate: dateKey };
@@ -347,31 +268,23 @@ export async function upsertDailySummaryForDate(env: Env, dateKey: string): Prom
   const overview = computeOverview(events);
   const traffic = computeTraffic(events, range);
 
-  const row = rowFromColumns(DAILY_SUMMARY_COLUMNS, {
-    Date: dateKey,
-    "Total Visitors": overview.totalVisitors,
-    "Unique Visitors": overview.uniqueVisitors,
-    "Total Sessions": overview.totalSessions,
-    "Page Views": overview.pageViews,
-    "CTA Clicks": overview.ctaClicks,
-    "Product Demo Clicks": overview.productDemoClicks,
-    "Form Starts": overview.formStarts,
-    "Successful Form Submissions": leads.length,
-    "Form Errors": overview.formErrors,
-    "Conversion Rate": Number(overview.conversionRate.toFixed(2)),
-    "Organic Traffic": traffic.byBucket.organic,
-    "Direct Traffic": traffic.byBucket.direct,
-    "Referral Traffic": traffic.byBucket.referral,
-    "Paid Traffic": traffic.byBucket.paid,
-    "Other Traffic": traffic.byBucket.other,
+  await upsertDailySummaryRow(env, dateKey, {
+    totalVisitors: overview.totalVisitors,
+    uniqueVisitors: overview.uniqueVisitors,
+    totalSessions: overview.totalSessions,
+    pageViews: overview.pageViews,
+    ctaClicks: overview.ctaClicks,
+    productDemoClicks: overview.productDemoClicks,
+    formStarts: overview.formStarts,
+    successfulFormSubmissions: leads.length,
+    formErrors: overview.formErrors,
+    conversionRate: Number(overview.conversionRate.toFixed(2)),
+    organicTraffic: traffic.byBucket.organic,
+    directTraffic: traffic.byBucket.direct,
+    referralTraffic: traffic.byBucket.referral,
+    paidTraffic: traffic.byBucket.paid,
+    otherTraffic: traffic.byBucket.other,
   });
-
-  const existingRowIndex = await findRowIndexByFirstColumn(env, SHEET_NAMES.dailySummary, dateKey);
-  if (existingRowIndex) {
-    await updateRange(env, SHEET_NAMES.dailySummary, `A${existingRowIndex}:P${existingRowIndex}`, [row]);
-  } else {
-    await appendRows(env, SHEET_NAMES.dailySummary, [row]);
-  }
 }
 
 const CACHE_TTL_SECONDS = 5 * 60;

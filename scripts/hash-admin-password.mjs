@@ -3,8 +3,11 @@
 // same algorithm the Cloudflare Pages Function verifies with (PBKDF2-SHA256
 // via Web Crypto), so the hash this prints is guaranteed compatible.
 //
-// Usage:
+// Usage (preferred — the prompt masks input, nothing is echoed or logged):
 //   node scripts/hash-admin-password.mjs
+//
+// Usage (avoid if possible — the password is passed as a CLI argument,
+// which most shells record in on-disk history, e.g. ~/.bash_history):
 //   node scripts/hash-admin-password.mjs "a password passed as an argument"
 //
 // This file is never deployed — it only runs locally to produce a value
@@ -13,7 +16,13 @@
 import { webcrypto } from "node:crypto";
 import readline from "node:readline";
 
-const ITERATIONS = 210_000;
+// Cloudflare Workers' crypto.subtle.deriveBits hard-caps PBKDF2 at 100,000
+// iterations (throws NotSupportedError above it) — Node's webcrypto has no
+// such limit, so a hash generated here above 100,000 would verify fine in
+// this script but can never be verified by the deployed Pages Function.
+// Keep this in sync by hand with MAX_PBKDF2_ITERATIONS in
+// functions/_lib/admin-auth.ts. 100,000 is the max this platform allows.
+const ITERATIONS = 100_000;
 
 function toBase64(bytes) {
   return Buffer.from(bytes).toString("base64");
@@ -36,11 +45,24 @@ async function hashPassword(password) {
   return `pbkdf2$${ITERATIONS}$${toBase64(salt)}$${toBase64(bits)}`;
 }
 
+// Masks the typed password so it never appears in the terminal's own
+// scrollback — only the prompt text itself is echoed, not keystrokes.
 async function promptForPassword() {
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  const prompt = "Admin password to hash: ";
+  let promptWritten = false;
+  rl._writeToOutput = (fragment) => {
+    if (!promptWritten) {
+      rl.output.write(fragment);
+      promptWritten = fragment.includes(prompt) || promptWritten;
+    }
+    // Any further write (the typed characters, and the newline on Enter)
+    // is silently swallowed instead of echoed.
+  };
   return new Promise((resolve) => {
-    rl.question("Admin password to hash: ", (answer) => {
+    rl.question(prompt, (answer) => {
       rl.close();
+      process.stdout.write("\n");
       resolve(answer);
     });
   });

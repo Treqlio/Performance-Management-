@@ -1,20 +1,23 @@
 import type { Env } from "../../_lib/env";
 import { errorResponse, jsonResponse } from "../../_lib/json";
 import { adminConfigSchema } from "../../_lib/validation";
-import { readConfig, writeConfig } from "../../_lib/config";
+import { readConfig, writeConfig } from "../../_lib/db-config";
+import { hasValidOrigin } from "../../_lib/origin-check";
 
-const CACHE_KEY = "config:snapshot";
-
+// Reads D1 directly on every request — no caching layer, per the
+// explicit requirement to avoid introducing another mandatory external
+// cache for configuration.
 export const onRequestGet: PagesFunction<Env> = async ({ env }) => {
-  const cached = await env.APP_KV.get(CACHE_KEY);
-  if (cached) return jsonResponse(JSON.parse(cached));
-
   const config = await readConfig(env);
-  await env.APP_KV.put(CACHE_KEY, JSON.stringify(config), { expirationTtl: 120 });
   return jsonResponse(config);
 };
 
 export const onRequestPatch: PagesFunction<Env> = async ({ request, env }) => {
+  // Defense-in-depth on top of SameSite=Strict (see _lib/origin-check.ts).
+  if (!hasValidOrigin(request)) {
+    return errorResponse("Invalid request origin.", 403);
+  }
+
   let body: unknown;
   try {
     body = await request.json();
@@ -29,10 +32,9 @@ export const onRequestPatch: PagesFunction<Env> = async ({ request, env }) => {
     await writeConfig(env, parsed.data);
   } catch (error) {
     console.error("config write failed", error);
-    return errorResponse("Unable to reach Google Sheets. Try again.", 502);
+    return errorResponse("Unable to reach the database. Try again.", 502);
   }
 
-  await env.APP_KV.delete(CACHE_KEY);
   const config = await readConfig(env);
   return jsonResponse(config);
 };

@@ -1,12 +1,12 @@
 import type { Env } from "./env";
 
 /**
- * Sends a validated registration to the Apps Script Web App that now
- * owns storage (Early Access Leads + Email Log tabs) and email sending
- * for registrations — see apps-script/Code.gs. This replaces the direct
- * appendRows()/google-auth.ts path that waitlist.ts used previously;
- * events.ts, public-stats.ts and the admin dashboard are unaffected and
- * keep using google-auth.ts directly.
+ * KEEP IN SYNC with the Pages project's (now-removed) implementation of
+ * this same client — this file is a deliberate, verbatim-logic
+ * duplicate rather than a shared package, since the Pages Functions app
+ * and this standalone Worker have separate build graphs and this file
+ * is small and stable. See apps-script/Code.gs for the receiving end;
+ * that script needs ZERO changes for this migration.
  *
  * Apps Script's doPost(e) event object has NO access to custom HTTP
  * headers sent by the caller — only e.postData.contents, e.parameter
@@ -37,10 +37,6 @@ export interface AppsScriptResult {
   ok: boolean;
   stored: boolean;
   duplicate?: boolean;
-  // Matches Code.gs's actual attemptSend/recordFailureOrExhaustion/
-  // deferForQuota return statuses. Not currently branched on by
-  // functions/api/waitlist.ts — corrected here for accuracy only, no
-  // behavior change.
   internalEmail?: "accepted" | "failed" | "exhausted" | "deferred";
   visitorEmail?: "accepted" | "failed" | "exhausted" | "deferred";
   error?: string;

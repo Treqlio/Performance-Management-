@@ -1,0 +1,54 @@
+# Treqlio lead-sync companion Worker.
+#
+# A separate deployable from the main `treqlio` Pages project
+# (wrangler.jsonc at the repo root) — Cloudflare Pages Functions cannot
+# run Cron Triggers, so this standalone Worker exists purely to:
+#   1. Consume the `treqlio-lead-sync` Queue (produced by
+#      functions/api/waitlist.ts on every new registration), and
+#   2. Run a periodic cron sweep for anything the queue delivery missed,
+#      or any row still `sync_status='pending'`/`sync_attempts < 5`.
+#
+# Both paths deliver each lead to the SAME existing Apps Script Web App
+# (apps-script/Code.gs, unchanged) that already owns Sheets storage and
+# email sending for registrations — this Worker only calls that HTTP
+# bridge, never the Google Sheets API directly.
+#
+# Deploy as a second, independent step alongside the Pages deploy:
+#   cd workers/sync-worker && npm install && npm run deploy
+# A missed deploy here silently strands leads at sync_status='pending'
+# forever (the queue consumer and the cron sweep both live only here).
+#
+# Always use `npm run deploy`/`npm run dev` (which pin
+# `--config wrangler.toml`), never bare `wrangler deploy`/`wrangler dev`
+# from this directory — without an explicit --config, this repo's
+# Wrangler version resolves to the root wrangler.jsonc (the Pages
+# project) instead of this file, and fails with "Missing entry-point to
+# Worker script".
+
+name = "treqlio-sync-worker"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+# Same D1 database as the Pages project (wrangler.jsonc's "DB" binding).
+# No "remote = true" here either — local `wrangler dev` for this Worker
+# must use the local D1 simulation by default, not production, unless
+# --remote is passed explicitly (same reasoning as the root wrangler.jsonc).
+[[d1_databases]]
+binding = "DB"
+database_name = "treqlio-db"
+database_id = "5d59594a-40a6-4723-be7c-0cb556077877"
+
+[[queues.consumers]]
+queue = "treqlio-lead-sync"
+max_retries = 5
+dead_letter_queue = "treqlio-lead-sync-dlq"
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+# Secrets (set via `wrangler secret put`, from this directory):
+#   APPS_SCRIPT_URL
+#   APPS_SCRIPT_SHARED_SECRET
+# These must match the values already configured for the main Pages
+# project's Apps Script bridge — this Worker talks to the exact same
+# Apps Script Web App deployment.

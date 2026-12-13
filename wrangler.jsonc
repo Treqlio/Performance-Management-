@@ -3,20 +3,48 @@
 	// Treqlio marketing site, deployed as a Cloudflare Pages project. The
 	// Vite build output (dist/) is served as static assets; everything
 	// under functions/ becomes Pages Functions (one Worker per route).
-	"name": "treqlio",
+	//
+	// The actual Cloudflare Pages project is named "performance-management"
+	// (a legacy name predating the "Treqlio" product name), not "treqlio" —
+	// it serves the treqlio.com custom domain. This "name" must match that
+	// real project so a manual `wrangler pages deploy` targets it instead
+	// of creating a stray new project. Day-to-day deploys happen via
+	// Cloudflare's GitHub integration (auto-build on push to main), which
+	// is already bound to "performance-management" regardless of this
+	// field, but keep it correct for any manual Wrangler-driven deploy.
+	"name": "performance-management",
 	"pages_build_output_dir": "dist",
 	"compatibility_date": "2026-11-01",
 	// No compatibility_flags: nodejs_compat is deliberately not enabled.
-	// Google service-account auth uses crypto.subtle (native), not the
-	// Node googleapis SDK, and password hashing uses native PBKDF2 instead
-	// of bcrypt, so the Node compat layer is never needed.
-	"kv_namespaces": [
+	// Password hashing uses native PBKDF2 (Web Crypto), not Node's bcrypt,
+	// so the Node compat layer is never needed.
+	//
+	// No kv_namespaces: APP_KV was removed as part of the KV -> D1
+	// migration (see migrations/). D1 is now the only persistent store
+	// this Pages project depends on. LEAD_SYNC_QUEUE is a producer binding
+	// only — the companion Worker at workers/sync-worker/ is the consumer
+	// and carries its own separate wrangler.toml.
+	"d1_databases": [
 		{
-			"binding": "APP_KV",
-			// Created once via `wrangler kv namespace create treqlio-app-kv`
-			// (and `--preview` for local dev) — see docs/analytics-dashboard.md.
-			"id": "c198e136f6d6443fa9a20d48b00a61ae",
-			"preview_id": "502b5e6ea47e451f8aac87d7bd904cc3"
+			"binding": "DB",
+			// Provisioned via `wrangler d1 create treqlio-db`. Deliberately
+			// NO "remote": true here — local dev (`wrangler pages dev` /
+			// `wrangler dev` without --remote) must use Wrangler's local
+			// D1 simulation, never the real production database, unless
+			// --remote is passed explicitly. Run migrations with
+			// `wrangler d1 migrations apply treqlio-db --local` (then
+			// `--remote`) — see migrations/.
+			"database_name": "treqlio-db",
+			"database_id": "5d59594a-40a6-4723-be7c-0cb556077877"
 		}
-	]
+	],
+	"queues": {
+		"producers": [
+			{
+				"binding": "LEAD_SYNC_QUEUE",
+				// Provision with `wrangler queues create treqlio-lead-sync`.
+				"queue": "treqlio-lead-sync"
+			}
+		]
+	}
 }

@@ -1,5 +1,9 @@
 import type { WaitlistInput } from "@/validations/waitlist";
 import { getUtmParams } from "@/utils/utm-persistence";
+import { backoffDelayMs, delay, hasRetryAfter } from "@/utils/retry-backoff";
+
+const RETRY_BASE_DELAY_MS = 300;
+const RETRY_MAX_DELAY_MS = 1000;
 
 export class WaitlistSubmissionError extends Error {}
 
@@ -45,14 +49,23 @@ export async function submitWaitlistRequest(
       body: JSON.stringify(body),
     });
 
+  // Idempotency-Key is reused unchanged across the retry below (never
+  // regenerated), so a retried request after a lost response is
+  // recognized server-side as the same logical submission.
   let response: Response;
   try {
     response = await attempt();
-    if (!response.ok && response.status >= 500) {
+    // Never retry a permanent client error (4xx), and never retry at
+    // all if the server set Retry-After — that's our own backend
+    // explicitly saying "I'm fail-closed on KV right now, don't pile
+    // on" (see functions/api/waitlist.ts), not an ordinary blip.
+    if (!response.ok && response.status >= 500 && !hasRetryAfter(response)) {
+      await delay(backoffDelayMs(0, RETRY_BASE_DELAY_MS, RETRY_MAX_DELAY_MS));
       response = await attempt();
     }
   } catch {
     try {
+      await delay(backoffDelayMs(0, RETRY_BASE_DELAY_MS, RETRY_MAX_DELAY_MS));
       response = await attempt();
     } catch {
       throw new WaitlistSubmissionError(

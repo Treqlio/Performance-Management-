@@ -1,10 +1,10 @@
 import type { Env } from "../_lib/env";
 import { errorResponse, jsonResponse } from "../_lib/json";
 import { waitlistSchema, isPersonalEmailDomain } from "../_lib/validation";
-import { checkRateLimit } from "../_lib/rate-limit";
-import { cacheResponseBody, getCachedResponseBody } from "../_lib/dedupe";
+import { checkRateLimit } from "../_lib/db-rate-limit";
+import { cacheResponseBody, getCachedResponseBody } from "../_lib/db-cache";
 import { formatIst, getRequestIp } from "../_lib/identity";
-import { sendRegistrationToAppsScript, type RegistrationPayload } from "../_lib/apps-script-client";
+import { insertLead } from "../_lib/db-leads";
 
 interface WaitlistRequestBody {
   name: string;
@@ -32,10 +32,11 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const idempotencyKey = request.headers.get("Idempotency-Key");
 
   if (idempotencyKey) {
-    // getCachedResponseBody fails open internally (treats a KV error as
+    // getCachedResponseBody fails open internally (treats a D1 error as
     // a cache miss) — this is a replay convenience, not a security
     // control; the authoritative duplicate-registration protection is
-    // Apps Script's own email-based check, which still runs regardless.
+    // the leads.email_normalized UNIQUE constraint below, which still
+    // runs regardless.
     const cached = await getCachedResponseBody<SuccessBody>(
       env,
       `dedupe:waitlist:${idempotencyKey}`
@@ -54,8 +55,8 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     );
   }
   if (rateLimitResult.status === "unavailable") {
-    // Fail CLOSED, per explicit approval: do not call Apps Script, do
-    // not create a lead, do not send registration emails.
+    // Fail CLOSED, same policy as the KV-era hotfix: do not create a
+    // lead, do not enqueue a sync, do not send registration emails.
     return errorResponse(
       "We're experiencing high load. Please try again in a few minutes.",
       503,
@@ -86,48 +87,61 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   }
 
   const leadId = crypto.randomUUID();
-  const registrationPayload: RegistrationPayload = {
-    leadId,
-    submittedAtIst: formatIst(new Date()),
-    name: input.name,
-    email: input.email,
-    role: input.role,
-    company: input.company,
-    companySize: input.companySize,
-    currentMethod: input.currentMethod,
-    biggestChallenge:
-      input.biggestChallenge === "other" && input.biggestChallengeOther
-        ? input.biggestChallengeOther
-        : input.biggestChallenge,
-    landingPage: typeof extra.landingPage === "string" ? extra.landingPage : "",
-    utmSource: extra.utm?.source ?? "",
-    utmMedium: extra.utm?.medium ?? "",
-    utmCampaign: extra.utm?.campaign ?? "",
-  };
+  const biggestChallenge =
+    input.biggestChallenge === "other" && input.biggestChallengeOther
+      ? input.biggestChallengeOther
+      : input.biggestChallenge;
 
-  let appsScriptResult;
+  let insertResult: { duplicate: boolean };
   try {
-    // Storage + both notification emails now happen inside the Apps
-    // Script Web App (apps-script/Code.gs) — it returns ok:true as long
-    // as the row was saved, even if one or both emails failed, so a
-    // visitor is never shown an error because of an email problem.
-    appsScriptResult = await sendRegistrationToAppsScript(env, registrationPayload);
+    // D1 is now the system of record: the row is durably saved here,
+    // synchronously, before the browser gets a response. Delivery to
+    // Google Sheets/email (via the existing Apps Script Web App) is
+    // handed off asynchronously below — a Sheets/email problem can
+    // never prevent or roll back this save.
+    insertResult = await insertLead(env, {
+      id: leadId,
+      submittedAtIst: formatIst(new Date()),
+      name: input.name,
+      email: input.email,
+      role: input.role,
+      company: input.company,
+      companySize: input.companySize,
+      currentMethod: input.currentMethod,
+      biggestChallenge,
+      landingPage: typeof extra.landingPage === "string" ? extra.landingPage : "",
+      utmSource: extra.utm?.source ?? "",
+      utmMedium: extra.utm?.medium ?? "",
+      utmCampaign: extra.utm?.campaign ?? "",
+    });
   } catch (error) {
-    console.error("Failed to forward waitlist registration to Apps Script", error);
+    console.error("Failed to save waitlist registration to D1", error);
     return errorResponse(
       "We couldn't save your submission. Please try again in a moment.",
       503
     );
   }
 
-  const responseBody: SuccessBody = appsScriptResult.duplicate
+  if (!insertResult.duplicate) {
+    try {
+      // Best-effort: a failed enqueue only delays delivery to Apps
+      // Script — the lead is already durably saved above regardless,
+      // and it stays sync_status='pending' until the companion sync
+      // worker's cron sweep (workers/sync-worker) picks it up.
+      await env.LEAD_SYNC_QUEUE.send({ leadId });
+    } catch (error) {
+      console.error("Failed to enqueue lead for Apps Script sync", error);
+    }
+  }
+
+  const responseBody: SuccessBody = insertResult.duplicate
     ? { ok: true, duplicate: true, message: ALREADY_REGISTERED_MESSAGE }
     : { ok: true };
   if (idempotencyKey) {
     // cacheResponseBody fails open internally — the registration already
     // succeeded above regardless of whether this write succeeds; a
-    // failure here only means a retried identical request might call
-    // Apps Script again, which its own duplicate-email check absorbs.
+    // failure here only means a retried identical request might attempt
+    // insertLead again, which the UNIQUE constraint absorbs as a duplicate.
     await cacheResponseBody(env, `dedupe:waitlist:${idempotencyKey}`, responseBody, 24 * 60 * 60);
   }
 

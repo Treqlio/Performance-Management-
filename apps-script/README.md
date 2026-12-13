@@ -17,8 +17,11 @@ From header.
 3. Project Settings (gear icon) → Script Properties → add:
    - `SHARED_SECRET` — a long random string. Generate one with
      `node -e "console.log(crypto.randomUUID()+crypto.randomUUID())"` and
-     use the **same exact value** for `APPS_SCRIPT_SHARED_SECRET` in
-     Cloudflare (`wrangler pages secret put APPS_SCRIPT_SHARED_SECRET`).
+     use the **same exact value** for `APPS_SCRIPT_SHARED_SECRET` on the
+     companion sync Worker, set from `workers/sync-worker/`
+     (`wrangler secret put APPS_SCRIPT_SHARED_SECRET`) — see
+     [`docs/analytics-dashboard.md`](../docs/analytics-dashboard.md). Since
+     the KV → D1 migration, this is no longer a Pages secret.
    - `SPREADSHEET_ID` — the ID from the spreadsheet's URL
      (`https://docs.google.com/spreadsheets/d/<THIS>/edit`).
    - `DAILY_EMAIL_LIMIT` — optional. Leave unset to use the default of
@@ -30,8 +33,10 @@ From header.
 Deploy → New deployment → type **Web app** → Execute as **Me** → Who has
 access **Anyone** → Deploy → copy the `/exec` URL.
 
-Set that URL as `APPS_SCRIPT_URL` in Cloudflare
-(`wrangler pages secret put APPS_SCRIPT_URL`).
+Set that URL as `APPS_SCRIPT_URL` on the companion sync Worker, from
+`workers/sync-worker/` (`wrangler secret put APPS_SCRIPT_URL`) — see
+[`docs/analytics-dashboard.md`](../docs/analytics-dashboard.md). Since the
+KV → D1 migration, this is no longer a Pages secret.
 
 **Every time you edit `Code.gs` and want the change live, you must create
 a *new deployment version*** (Deploy → Manage deployments → edit → New
@@ -54,7 +59,9 @@ Apps Script's `doPost(e)` event object only exposes `e.postData.contents`
 `e.queryString` — **it has no access to custom HTTP headers** the caller
 sent. That's a real, documented Apps Script limitation, not an oversight
 here. So the Cloudflare side
-([`functions/_lib/apps-script-client.ts`](../functions/_lib/apps-script-client.ts))
+([`workers/sync-worker/src/apps-script-client.ts`](../workers/sync-worker/src/apps-script-client.ts) —
+moved here from `functions/_lib/apps-script-client.ts` by the KV → D1
+migration, logic unchanged)
 embeds `timestamp`, `nonce` and `signature` inside the JSON body itself
 alongside a `payloadJson` string field, and `Code.gs` verifies the HMAC
 over that exact string — never re-serializing the parsed object, which

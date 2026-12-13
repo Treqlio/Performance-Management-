@@ -1,6 +1,7 @@
 import type { AnalyticsEvent, AnalyticsProperties } from "./analytics";
 import { getVisitorId, getSessionId } from "./tracking-identity";
 import { getUtmParams } from "./utm-persistence";
+import { backoffDelayMs, delay, hasRetryAfter } from "./retry-backoff";
 
 export interface QueuedEvent {
   eventId: string;
@@ -18,7 +19,8 @@ const ENDPOINT = "/api/events";
 const MAX_BATCH_SIZE = 10;
 const FLUSH_INTERVAL_MS = 5000;
 const MAX_RETRIES = 2;
-const RETRY_DELAYS_MS = [1000, 3000];
+const RETRY_BASE_DELAY_MS = 500;
+const RETRY_MAX_DELAY_MS = 4000;
 
 let queue: QueuedEvent[] = [];
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
@@ -32,10 +34,15 @@ export function setSyntheticMode(enabled: boolean): void {
   syntheticMode = enabled;
 }
 
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
+/**
+ * Retries the SAME batch (same events, same eventIds — never
+ * regenerated) up to MAX_RETRIES times, strictly sequentially (never
+ * more than one retry chain in flight for a given batch). Never retries
+ * a 4xx (a permanent client error retrying won't fix). Never retries at
+ * all if the response carries Retry-After — the backend has explicitly
+ * said it's degraded, so piling on with more requests is exactly the
+ * amplification this is meant to avoid.
+ */
 async function sendBatch(events: QueuedEvent[], attempt = 0): Promise<void> {
   if (events.length === 0) return;
   try {
@@ -45,13 +52,13 @@ async function sendBatch(events: QueuedEvent[], attempt = 0): Promise<void> {
       body: JSON.stringify({ events }),
       keepalive: true,
     });
-    if (!response.ok && response.status >= 500 && attempt < MAX_RETRIES) {
-      await delay(RETRY_DELAYS_MS[attempt]);
+    if (!response.ok && response.status >= 500 && !hasRetryAfter(response) && attempt < MAX_RETRIES) {
+      await delay(backoffDelayMs(attempt, RETRY_BASE_DELAY_MS, RETRY_MAX_DELAY_MS));
       return sendBatch(events, attempt + 1);
     }
   } catch {
     if (attempt < MAX_RETRIES) {
-      await delay(RETRY_DELAYS_MS[attempt]);
+      await delay(backoffDelayMs(attempt, RETRY_BASE_DELAY_MS, RETRY_MAX_DELAY_MS));
       return sendBatch(events, attempt + 1);
     }
     // Give up silently — a tracking failure must never surface to the visitor.
