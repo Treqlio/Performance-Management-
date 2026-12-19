@@ -6,6 +6,33 @@ import { Button } from "@/components/ui/button";
 import { primaryNavLinks, navCta } from "@/content/nav";
 import { trackEvent } from "@/utils/analytics";
 
+/**
+ * The CTA's href is "/#waitlist" so it still reaches the form from other
+ * pages. On the homepage, though, following it would reload the page
+ * whenever the URL has a query string (e.g. ?utm_source=…), because
+ * "/#waitlist" drops the query and so points at a different document. When
+ * the form is on this page, scroll to it in place instead. scrollIntoView()
+ * with no options follows the same CSS as the hero's "#waitlist" link: the
+ * smooth `scroll-behavior` (off under reduced motion) and `scroll-mt-24`.
+ * The scroll starts on the next frame because the mobile menu closes in
+ * the same click, and that re-render cancels a scroll begun synchronously.
+ * Modified clicks (new tab/window) keep the browser's default.
+ */
+function scrollToWaitlistIfPresent(event: React.MouseEvent<HTMLAnchorElement>) {
+  if (
+    event.button !== 0 ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey
+  )
+    return;
+  const waitlist = document.getElementById("waitlist");
+  if (!waitlist) return;
+  event.preventDefault();
+  requestAnimationFrame(() => waitlist.scrollIntoView());
+}
+
 export function SiteHeader() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = React.useState(false);
   // A continuous 0–1 value over the first 150px of scroll — used to fade
@@ -89,9 +116,10 @@ export function SiteHeader() {
             <Button asChild size="sm">
               <a
                 href={navCta.signup.href}
-                onClick={() =>
-                  trackEvent("early_access_cta_click", { location: "nav" })
-                }
+                onClick={(event) => {
+                  trackEvent("early_access_cta_click", { location: "nav" });
+                  scrollToWaitlistIfPresent(event);
+                }}
               >
                 {navCta.signup.label}
               </a>
@@ -147,8 +175,9 @@ export function SiteHeader() {
                 <Button asChild size="lg">
                   <a
                     href={navCta.signup.href}
-                    onClick={() => {
+                    onClick={(event) => {
                       trackEvent("early_access_cta_click", { location: "nav" });
+                      scrollToWaitlistIfPresent(event);
                       closeMobileMenu();
                     }}
                   >
