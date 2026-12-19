@@ -31,6 +31,19 @@ export function MarketingLayout({ children }: MarketingLayoutProps) {
     });
   }, []);
 
+  // Arriving from another page via a link like "/#waitlist": the browser
+  // tries to scroll to the fragment before React has rendered the section,
+  // finds nothing and stays at the top. Once this page has rendered, scroll
+  // to it ourselves. No options, so it follows the CSS `scroll-behavior`
+  // (smooth, but instant under prefers-reduced-motion) and `scroll-mt-*`.
+  useEffect(() => {
+    const id = window.location.hash.slice(1);
+    const target = id ? document.getElementById(id) : null;
+    if (!target) return;
+    const frame = requestAnimationFrame(() => target.scrollIntoView());
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
   return (
     <Providers>
       <a
