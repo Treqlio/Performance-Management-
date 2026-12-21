@@ -2,7 +2,6 @@ import * as React from "react";
 import { ArrowRight } from "lucide-react";
 import {
   motion,
-  useReducedMotion,
   useScroll,
   useTransform,
   useMotionTemplate,
@@ -13,7 +12,7 @@ import { DashboardPreview } from "@/components/marketing/dashboard-preview";
 import { hero } from "@/content/hero";
 import { staggerContainer, staggerItem, transition } from "@/utils/animations";
 import { trackEvent } from "@/utils/analytics";
-import { useMediaQuery } from "@/hooks";
+import { useHydrationSafeReducedMotion, useMediaQuery } from "@/hooks";
 
 /** Colors just the headline's final word in the brand accent — a
  *  typographic emphasis technique, not new copy. `hero.headline` stays the
@@ -33,7 +32,7 @@ function Headline({ text, className }: { text: string; className?: string }) {
 const HERO_PANEL_DELAY = 6 * 0.12;
 
 export function Hero() {
-  const shouldReduceMotion = useReducedMotion();
+  const shouldReduceMotion = useHydrationSafeReducedMotion();
   const isDesktop = useMediaQuery("(min-width: 1024px)");
   const enableScrollFx = isDesktop && !shouldReduceMotion;
 
@@ -154,6 +153,7 @@ export function Hero() {
             the product, not a card containing the product, is the visual
             weight of the Hero. */}
         <motion.div
+          data-reveal
           variants={staggerItem}
           transition={{ ...transition.entrance, duration: 0.6 }}
           className="flex justify-center lg:justify-start"

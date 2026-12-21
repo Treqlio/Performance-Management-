@@ -82,10 +82,15 @@ function CountUp({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- prefix/suffix/decimals are static per-instance
   }, [value, shouldReduceMotion]);
 
+  // The markup holds the final value (so prerendered HTML, crawlers and
+  // no-JS visitors see the real figure); the effect above restarts the
+  // count from 0 on mount. The hero panel is still invisible (entrance
+  // not started) at that point, so visitors never see the final value
+  // flash before the count-up.
   return (
     <span ref={valueRef} className={cn("font-mono tabular-nums", className)}>
       {prefix}
-      {(0).toFixed(decimals)}
+      {value.toFixed(decimals)}
       {suffix}
     </span>
   );
@@ -196,7 +201,7 @@ export function DashboardPreview({ revealDelay = 0.3 }: DashboardPreviewProps) {
 
           <div className="flex flex-col gap-5 p-5">
             {/* Employee KPI card — the primary element visitors see first. */}
-            <motion.div variants={staggerItem}>
+            <motion.div data-reveal variants={staggerItem}>
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--color-neutral-500)]">
@@ -268,6 +273,7 @@ export function DashboardPreview({ revealDelay = 0.3 }: DashboardPreviewProps) {
 
             {/* Team view — zooms out from the employee above to their team. */}
             <motion.div
+              data-reveal
               variants={staggerItem}
               className="grid grid-cols-3 divide-x divide-[var(--color-neutral-200)] border-y border-[var(--color-neutral-200)] py-3"
             >
@@ -303,7 +309,11 @@ export function DashboardPreview({ revealDelay = 0.3 }: DashboardPreviewProps) {
 
             {/* Other employees — shows the pattern repeats across the team,
                 without repeating the full card above. */}
-            <motion.div variants={staggerItem} className="flex flex-col gap-3">
+            <motion.div
+              data-reveal
+              variants={staggerItem}
+              className="flex flex-col gap-3"
+            >
               {otherEmployees.map((kpi) => {
                 const status =
                   ROW_STATUS_STYLES[kpi.status as "on-track" | "at-risk"];
@@ -337,6 +347,7 @@ export function DashboardPreview({ revealDelay = 0.3 }: DashboardPreviewProps) {
             {/* Recent activity — smallest screens only get the cards above;
                 this feed is desktop-only detail. */}
             <motion.div
+              data-reveal
               variants={staggerItem}
               className="hidden flex-col gap-2 border-t border-[var(--color-neutral-200)] pt-4 lg:flex"
             >
@@ -363,6 +374,7 @@ export function DashboardPreview({ revealDelay = 0.3 }: DashboardPreviewProps) {
             </motion.div>
 
             <motion.p
+              data-reveal
               variants={staggerItem}
               className="text-center text-[10px] uppercase tracking-wide text-[var(--color-neutral-400)]"
             >

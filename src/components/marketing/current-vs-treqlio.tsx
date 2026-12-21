@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 import { ChevronDown } from "lucide-react";
 
 import { Icon } from "@/components/marketing/icon";
@@ -9,6 +9,7 @@ import {
   connectionNote,
   shiftTransition,
 } from "@/content/current-vs-treqlio";
+import { useHydrationSafeReducedMotion } from "@/hooks";
 import { ease } from "@/utils/animations";
 
 /** The "Today" workflow — a plain, borderless list divided by hairlines.
@@ -55,7 +56,7 @@ function TodayColumn() {
  *  reveal" is the section's one deliberate motion moment, not a
  *  continuously scroll-linked effect. */
 function TreqlioSequence() {
-  const shouldReduceMotion = useReducedMotion();
+  const shouldReduceMotion = useHydrationSafeReducedMotion();
 
   return (
     <div>
@@ -70,6 +71,7 @@ function TreqlioSequence() {
         <motion.div
           aria-hidden="true"
           className="bg-border absolute inset-x-0 top-[22px] hidden h-px origin-left lg:block"
+          data-reveal
           initial={shouldReduceMotion ? false : { scaleX: 0 }}
           whileInView={{ scaleX: 1 }}
           viewport={{ once: true, margin: "-80px" }}

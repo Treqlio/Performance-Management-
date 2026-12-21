@@ -1,5 +1,5 @@
 import * as React from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -7,6 +7,7 @@ import {
   productStoryHeading,
   productStoryStages,
 } from "@/content/product-story";
+import { useHydrationSafeReducedMotion } from "@/hooks";
 import { trackEvent } from "@/utils/analytics";
 import { transition, slideUp } from "@/utils/animations";
 import { cn } from "@/utils";
@@ -85,7 +86,7 @@ function StoryVisual({
  */
 export function ProductStory() {
   const [activeId, setActiveId] = React.useState(productStoryStages[0].id);
-  const shouldReduceMotion = useReducedMotion();
+  const shouldReduceMotion = useHydrationSafeReducedMotion();
   const stage =
     productStoryStages.find((s) => s.id === activeId) ?? productStoryStages[0];
 
@@ -98,6 +99,7 @@ export function ProductStory() {
     <section id="product-story" className="border-border scroll-mt-24 border-t">
       <motion.div
         className="mx-auto max-w-5xl px-[var(--spacing-gutter)] py-[var(--spacing-section)] lg:px-[var(--spacing-gutter-lg)]"
+        data-reveal
         initial={shouldReduceMotion ? false : "hidden"}
         whileInView="visible"
         viewport={{ once: true, margin: "-80px" }}
@@ -144,6 +146,7 @@ export function ProductStory() {
           <AnimatePresence mode="wait">
             <motion.div
               key={stage.id}
+              data-reveal
               initial={
                 shouldReduceMotion ? false : { opacity: 0, scale: 1.02 }
               }
@@ -159,6 +162,7 @@ export function ProductStory() {
         <AnimatePresence mode="wait">
           <motion.div
             key={stage.id}
+            data-reveal
             initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={shouldReduceMotion ? undefined : { opacity: 0, y: -6 }}

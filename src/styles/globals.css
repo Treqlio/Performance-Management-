@@ -375,6 +375,16 @@ h6 {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+
+  /* Entrance elements (framer-motion `initial` = hidden) are tagged
+     data-reveal. The prerendered HTML always starts them hidden (the build
+     can't know this preference), so show them in place here instead; the
+     same rule is repeated in a <noscript> in each page's <head> for
+     visitors without JS. See use-hydration-safe-reduced-motion.ts. */
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }
 
 /* ─── Utility classes ────────────────────────────────────────────────────── */

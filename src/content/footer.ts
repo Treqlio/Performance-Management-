@@ -28,6 +28,10 @@ export const footerColumns: FooterLinkColumn[] = [
   },
 ];
 
+/** Rendered as "© {year} {copyrightHolder}". The year is split out so the
+ *  footer can mark just that span as allowed to differ between the
+ *  prerendered HTML (build year) and the browser (visitor's year). */
 export const footerLegal = {
-  copyright: `© ${new Date().getFullYear()} Treqlio. All rights reserved.`,
+  copyrightYear: new Date().getFullYear(),
+  copyrightHolder: "Treqlio. All rights reserved.",
 };

@@ -1,3 +1,5 @@
+import * as React from "react";
+
 import {
   Accordion,
   AccordionContent,
@@ -6,7 +8,32 @@ import {
 } from "@/components/ui/accordion";
 import { faqs, faqHeading } from "@/content/faq";
 
+/** Fallback for clearing `closing` if no close animation runs (e.g. CSS
+ *  animations disabled); a bit longer than the 0.2s accordion-up. */
+const CLOSE_ANIMATION_FALLBACK_MS = 400;
+
 export function Faq() {
+  // Every answer stays in the DOM (forceMount), so all of them are in the
+  // prerendered HTML and the rendered page for crawlers. Radix doesn't hide
+  // force-mounted panels on its own, so closed answers get `hidden` here,
+  // applied only after their close animation has finished.
+  const [open, setOpen] = React.useState("");
+  const [closing, setClosing] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    if (closing === null) return;
+    const timer = setTimeout(
+      () => setClosing(null),
+      CLOSE_ANIMATION_FALLBACK_MS
+    );
+    return () => clearTimeout(timer);
+  }, [closing]);
+
+  function handleValueChange(value: string) {
+    if (open && open !== value) setClosing(open);
+    setOpen(value);
+  }
+
   return (
     <section id="faq" className="border-border scroll-mt-24 border-t">
       <div className="mx-auto max-w-5xl px-[var(--spacing-gutter)] py-[var(--spacing-section)] lg:px-[var(--spacing-gutter-lg)]">
@@ -20,13 +47,26 @@ export function Faq() {
             </h2>
           </div>
 
-          <Accordion type="single" collapsible className="mt-10 lg:mt-0">
+          <Accordion
+            type="single"
+            collapsible
+            value={open}
+            onValueChange={handleValueChange}
+            className="mt-10 lg:mt-0"
+          >
             {faqs.map((item) => (
               <AccordionItem key={item.question} value={item.question}>
                 <AccordionTrigger className="py-6 text-lg font-medium sm:text-xl">
                   {item.question}
                 </AccordionTrigger>
-                <AccordionContent className="pb-6 text-base">
+                <AccordionContent
+                  forceMount
+                  hidden={item.question !== open && item.question !== closing}
+                  onAnimationEnd={() => {
+                    if (closing === item.question) setClosing(null);
+                  }}
+                  className="pb-6 text-base"
+                >
                   {item.answer}
                 </AccordionContent>
               </AccordionItem>

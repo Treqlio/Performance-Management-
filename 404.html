@@ -41,6 +41,9 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32x32.png" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
+    <!-- Without JS, framer-motion never runs, so show entrance elements
+         (data-reveal) as they look once revealed. -->
+    <noscript><style>[data-reveal]{opacity:1!important;transform:none!important}</style></noscript>
   </head>
   <body class="min-h-screen font-sans antialiased">
     <!-- Google Tag Manager (noscript) -->

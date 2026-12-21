@@ -61,7 +61,12 @@ export function SiteFooter() {
 
         <div className="border-border mt-8 border-t pt-5">
           <p className="text-muted-foreground text-xs">
-            {footerLegal.copyright}
+            ©{" "}
+            {/* The page is prerendered at build time; if a visitor's year
+                differs from the build year, keep the static text rather
+                than treating it as a hydration error. */}
+            <span suppressHydrationWarning>{footerLegal.copyrightYear}</span>{" "}
+            {footerLegal.copyrightHolder}
           </p>
         </div>
       </div>
