@@ -5,8 +5,9 @@
 // content files (the lists below), never the build date. Styling, tooling
 // and shared header/footer changes don't count.
 //
-// - Full git history: uses the git dates, and updates sitemap-dates.json if
-//   they've moved. Commit that file along with your content change's push.
+// - Full git history: uses the git dates. If the committed
+//   sitemap-dates.json differs, updates the file and FAILS the build until
+//   the update is committed, so shallow builds never publish a stale date.
 // - Shallow clone or no git (e.g. a CI checkout, where every file looks as
 //   if it changed in the newest commit): uses sitemap-dates.json as is.
 //
@@ -55,8 +56,14 @@ function hasFullHistory() {
   }
 }
 
-const committed = JSON.parse(readFileSync(DATES_FILE, "utf8"));
 const fullHistory = hasFullHistory();
+// With git available, read the committed version rather than the file on
+// disk, so an updated but uncommitted file still counts as stale.
+const committed = JSON.parse(
+  fullHistory
+    ? git("show", `HEAD:${DATES_FILE}`)
+    : readFileSync(DATES_FILE, "utf8")
+);
 const dates = {};
 
 for (const [route, files] of Object.entries(PAGES)) {
@@ -85,10 +92,9 @@ console.log(
   `sitemap: ${urls.length} URLs, dates from ${fullHistory ? "git history" : `${DATES_FILE} (shallow clone or no git)`}`
 );
 
-if (
-  fullHistory &&
-  Object.keys(PAGES).some((route) => dates[route] !== committed[route])
-) {
+if (fullHistory && JSON.stringify(dates) !== JSON.stringify(committed)) {
   writeFileSync(DATES_FILE, `${JSON.stringify(dates, null, 2)}\n`);
-  console.log(`sitemap: updated ${DATES_FILE}; commit it`);
+  fail(
+    `the committed ${DATES_FILE} is out of date. Run npm run build and commit ${DATES_FILE} (this build has just updated it).`
+  );
 }

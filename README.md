@@ -42,6 +42,8 @@ Open [http://localhost:5173](http://localhost:5173).
 | `npm run type-check` | TypeScript check |
 | `npm run format` | Format with Prettier |
 
+After committing a change to page copy in `src/content/`, run `npm run build` and commit `scripts/sitemap-dates.json`: builds with full git history fail while its sitemap dates are out of date.
+
 ## Pages
 
 Five real, statically-generated pages — each its own Vite HTML entry point,
