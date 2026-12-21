@@ -1,7 +1,13 @@
-import { buildEventEnvelope, enqueueEvent } from "./event-transport";
+import { hasConsent } from "./consent";
+import {
+  buildEventEnvelope,
+  enqueueEvent,
+  isSyntheticMode,
+} from "./event-transport";
 
 /**
- * Conversion-tracking abstraction for the marketing site. Every call
+ * Conversion-tracking abstraction for the marketing site. Does nothing
+ * unless the visitor has allowed analytics (see ./consent.ts). Every call
  * dispatches a DOM CustomEvent (unchanged from the original, no-backend
  * version of this file) AND now also pushes to window.dataLayer if GTM is
  * present, AND queues the event for /api/events (batched, retried, and
@@ -54,6 +60,8 @@ export function trackEvent(
   properties?: AnalyticsProperties
 ): void {
   if (typeof window === "undefined") return;
+  // Synthetic events come from the dev-only generator, not from a visitor.
+  if (!hasConsent("analytics") && !isSyntheticMode()) return;
 
   try {
     window.dispatchEvent(

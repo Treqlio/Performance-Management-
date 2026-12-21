@@ -1,3 +1,4 @@
+import { PrivacySettingsButton } from "@/components/consent/consent-manager";
 import { footerColumns, footerTagline, footerLegal } from "@/content/footer";
 import { socialLinks, type SocialLink } from "@/content/site";
 import { trackEvent } from "@/utils/analytics";
@@ -22,7 +23,7 @@ const SOCIAL_ICONS: Record<SocialLink["id"], React.ReactNode> = {
 
 export function SiteFooter() {
   return (
-    <footer className="border-border bg-background border-t">
+    <footer className="border-t border-border bg-background">
       {/* Tighter, footer-scale rhythm rather than a full section's worth of
           padding — pt/pb and the gap before the copyright row are each
           noticeably less than a content section, so the footer reads as
@@ -42,16 +43,16 @@ export function SiteFooter() {
                 width={24}
                 height={24}
               />
-              <span className="font-display text-foreground text-base font-semibold tracking-tight">
+              <span className="font-display text-base font-semibold tracking-tight text-foreground">
                 Treqlio
               </span>
             </a>
-            <p className="text-muted-foreground mt-3 text-sm">
+            <p className="mt-3 text-sm text-muted-foreground">
               {footerTagline}
             </p>
             {/* 40px tap targets; the negative margin lines the 20px icons
                 up with the text above. */}
-            <ul className="-ml-2.5 mt-2 flex">
+            <ul className="mt-2 -ml-2.5 flex">
               {socialLinks.map((link) => (
                 <li key={link.id}>
                   <a
@@ -59,7 +60,7 @@ export function SiteFooter() {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={link.label}
-                    className="text-muted-foreground hover:text-brand focus-visible:text-brand focus-visible:ring-ring flex size-10 items-center justify-center rounded-sm transition-colors focus-visible:outline-none focus-visible:ring-2"
+                    className="flex size-10 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:text-brand focus-visible:text-brand focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                   >
                     <svg
                       viewBox="0 0 24 24"
@@ -77,7 +78,7 @@ export function SiteFooter() {
 
           {footerColumns.map((column) => (
             <div key={column.title}>
-              <h2 className="text-foreground text-sm font-semibold">
+              <h2 className="text-sm font-semibold text-foreground">
                 {column.title}
               </h2>
               <ul className="mt-3 flex flex-col gap-2.5">
@@ -91,7 +92,7 @@ export function SiteFooter() {
                           href: link.href,
                         })
                       }
-                      className="text-muted-foreground hover:text-foreground focus-visible:ring-ring rounded-sm text-sm transition-colors focus-visible:outline-none focus-visible:ring-2"
+                      className="rounded-sm text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                     >
                       {link.label}
                     </a>
@@ -102,8 +103,8 @@ export function SiteFooter() {
           ))}
         </div>
 
-        <div className="border-border mt-8 border-t pt-5">
-          <p className="text-muted-foreground text-xs">
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-border pt-5">
+          <p className="text-xs text-muted-foreground">
             ©{" "}
             {/* The page is prerendered at build time; if a visitor's year
                 differs from the build year, keep the static text rather
@@ -111,6 +112,7 @@ export function SiteFooter() {
             <span suppressHydrationWarning>{footerLegal.copyrightYear}</span>{" "}
             {footerLegal.copyrightHolder}
           </p>
+          <PrivacySettingsButton className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground" />
         </div>
       </div>
     </footer>

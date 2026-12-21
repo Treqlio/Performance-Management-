@@ -4,7 +4,9 @@ import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { Providers } from "@/components/providers";
 import { useScrollDepthTracking } from "@/hooks";
+import { ConsentManager } from "@/components/consent/consent-manager";
 import { trackEvent } from "@/utils/analytics";
+import { hasConsent, subscribeToConsent } from "@/utils/consent";
 
 export interface MarketingLayoutProps {
   children: ReactNode;
@@ -23,12 +25,21 @@ export function MarketingLayout({ children }: MarketingLayoutProps) {
   useScrollDepthTracking();
 
   // One `page_view` per full page load — this is an MPA with no client
-  // router, so there's no route-change case to also handle here.
+  // router, so there's no route-change case to also handle here. If
+  // analytics isn't allowed yet, it's sent at the moment the visitor allows
+  // it on this page (and only then).
   useEffect(() => {
-    trackEvent("page_view", {
-      path: window.location.pathname,
-      title: document.title,
-    });
+    let sent = false;
+    const send = () => {
+      if (sent || !hasConsent("analytics")) return;
+      sent = true;
+      trackEvent("page_view", {
+        path: window.location.pathname,
+        title: document.title,
+      });
+    };
+    send();
+    return subscribeToConsent(send);
   }, []);
 
   // Arriving from another page via a link like "/#waitlist": the browser
@@ -48,10 +59,11 @@ export function MarketingLayout({ children }: MarketingLayoutProps) {
     <Providers>
       <a
         href="#main-content"
-        className="focus:bg-primary focus:text-primary-foreground sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:px-4 focus:py-2 focus:text-sm focus:font-medium"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-[100] focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground"
       >
         Skip to content
       </a>
+      <ConsentManager />
       <SiteHeader />
       {/* The header is `fixed`, so every page's content needs top padding
           equal to the header's height or it would sit underneath it. */}

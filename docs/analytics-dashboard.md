@@ -22,6 +22,10 @@ stack after the Cloudflare Workers KV → D1 migration. If you're looking for ho
 Sheets-only architecture worked, see git history before this migration — that design is fully
 retired.
 
+> **Consent:** the site records events only for visitors who allowed analytics in the consent
+> banner, so the dashboard's visitor and event counts cover those visitors only and will be lower
+> than before the banner was added. Registrations are always saved.
+
 ## 1. Architecture at a glance
 
 ```

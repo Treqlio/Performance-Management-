@@ -34,6 +34,15 @@ export function setSyntheticMode(enabled: boolean): void {
   syntheticMode = enabled;
 }
 
+export function isSyntheticMode(): boolean {
+  return syntheticMode;
+}
+
+/** Drops anything not sent yet — for when analytics consent is withdrawn. */
+export function discardQueuedEvents(): void {
+  queue = [];
+}
+
 /**
  * Retries the SAME batch (same events, same eventIds — never
  * regenerated) up to MAX_RETRIES times, strictly sequentially (never
@@ -52,13 +61,22 @@ async function sendBatch(events: QueuedEvent[], attempt = 0): Promise<void> {
       body: JSON.stringify({ events }),
       keepalive: true,
     });
-    if (!response.ok && response.status >= 500 && !hasRetryAfter(response) && attempt < MAX_RETRIES) {
-      await delay(backoffDelayMs(attempt, RETRY_BASE_DELAY_MS, RETRY_MAX_DELAY_MS));
+    if (
+      !response.ok &&
+      response.status >= 500 &&
+      !hasRetryAfter(response) &&
+      attempt < MAX_RETRIES
+    ) {
+      await delay(
+        backoffDelayMs(attempt, RETRY_BASE_DELAY_MS, RETRY_MAX_DELAY_MS)
+      );
       return sendBatch(events, attempt + 1);
     }
   } catch {
     if (attempt < MAX_RETRIES) {
-      await delay(backoffDelayMs(attempt, RETRY_BASE_DELAY_MS, RETRY_MAX_DELAY_MS));
+      await delay(
+        backoffDelayMs(attempt, RETRY_BASE_DELAY_MS, RETRY_MAX_DELAY_MS)
+      );
       return sendBatch(events, attempt + 1);
     }
     // Give up silently — a tracking failure must never surface to the visitor.
@@ -112,6 +130,12 @@ export function enqueueEvent(event: QueuedEvent): void {
   }
 }
 
+/** The address without its query string or fragment, which can carry personal
+ *  details. Campaign labels are sent separately, as `utm`. */
+function withoutQuery(address: string): string {
+  return address.split(/[?#]/)[0];
+}
+
 export function buildEventEnvelope(
   event: AnalyticsEvent,
   properties?: AnalyticsProperties
@@ -124,9 +148,9 @@ export function buildEventEnvelope(
     sessionId: getSessionId(),
     timestamp: new Date().toISOString(),
     page: {
-      url: window.location.href,
+      url: withoutQuery(window.location.href),
       title: document.title,
-      referrer: document.referrer,
+      referrer: withoutQuery(document.referrer),
     },
     utm: getUtmParams(),
     isSynthetic: syntheticMode || undefined,

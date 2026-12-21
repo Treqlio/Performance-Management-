@@ -12,11 +12,11 @@
 # entry points) before writing this, not assumed:
 #   - Fonts: fully self-hosted (Vite-bundled .woff2), zero external font origins.
 #     font-src data: is for the smallest files, which Vite embeds in the CSS.
-#   - Scripts: zero external scripts except the Microsoft Clarity snippet
-#     (https://www.clarity.ms/tag/<id>) and the Google Tag Manager loader
-#     (https://www.googletagmanager.com/gtm.js).
-#   - Inline scripts (GTM loader, Clarity loader, next-themes' theme script)
-#     and inline <style>s: allowed by SHA-256 hash, not 'unsafe-inline'.
+#   - Scripts: zero external scripts except Google Tag Manager
+#     (https://www.googletagmanager.com/gtm.js) and Microsoft Clarity
+#     (https://www.clarity.ms/tag/<id>). src/utils/optional-tags.ts adds each
+#     one only after the visitor allows it.
+#   - Inline scripts (next-themes' theme script) and inline <style>s: allowed by SHA-256 hash, not 'unsafe-inline'.
 #     scripts/prerender.mjs computes the hashes from the built pages and
 #     adds them after script-src 'self' and style-src 'self', so they can't
 #     go stale. The policy below is the version without hashes.
@@ -40,9 +40,8 @@
 #     silently block that pixel the moment this is ever switched to the
 #     enforcing Content-Security-Policy header.
 #   - GTM needs script-src https://www.googletagmanager.com for gtm.js,
-#     and frame-src https://www.googletagmanager.com for the <noscript>
-#     fallback iframe (ns.html) — without frame-src, that iframe would
-#     fall back to default-src 'self' and be blocked once enforced.
+#     and frame-src for the iframes it can open there. (The site has no GTM
+#     <noscript> iframe: that would load without consent.)
 #     img-src also allows googletagmanager.com since gtm.js can fire a
 #     tracking pixel on load.
 #   - GA4 (G-17FRJWB3FH) is the only tag in the GTM container. It loads

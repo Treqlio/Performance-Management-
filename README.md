@@ -58,6 +58,14 @@ no client-side router:
 | `/terms/` | `terms/index.html` → `src/pages/terms/` |
 | 404 fallback | `404.html` → `src/pages/not-found/` |
 
+## Privacy and consent
+
+Google Tag Manager/GA4, Treqlio's own usage events and Microsoft Clarity run only after the visitor allows them in the consent banner (`src/components/consent/`). The choice is stored in `localStorage` as `treqlio_consent`.
+
+- `src/utils/consent.ts`: the stored choice. Raise `CONSENT_VERSION` when an optional tool or its purpose changes, so everyone is asked again.
+- `src/utils/optional-tags.ts`: loads the tags after consent, and clears their cookies when it's withdrawn. Never add a tracking tag anywhere else, and don't add new tags to the GTM container without updating the banner and privacy policy.
+- `src/content/legal.ts`: the policies. Update `termsVersion` / `privacyVersion` with the text: they're stored with each registration.
+
 ## Folder Structure
 
 ```
@@ -68,7 +76,8 @@ src/
 ├── components/
 │   ├── ui/                 # Base UI primitives (shadcn-compatible)
 │   ├── layout/              # Header, footer, shared marketing layout
-│   ├── marketing/            # Landing-page sections
+│   ├── marketing/            # Landing-page sections, article layout
+│   ├── consent/              # Consent banner and privacy settings
 │   └── providers/            # React context providers
 ├── config/                # Site config, navigation definitions
 ├── content/                # Page copy, structured as plain data

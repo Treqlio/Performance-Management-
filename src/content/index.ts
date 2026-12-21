@@ -15,3 +15,4 @@ export * from "./about";
 export * from "./contact";
 export * from "./legal";
 export * from "./site";
+export * from "./consent";

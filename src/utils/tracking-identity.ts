@@ -1,3 +1,8 @@
+/**
+ * Identifiers for Treqlio's own usage events. Only call these once the
+ * visitor has allowed analytics (trackEvent in ./analytics.ts checks);
+ * clearTrackingIdentity() removes them when that is refused or withdrawn.
+ */
 const VISITOR_ID_KEY = "treqlio_visitor_id";
 const SESSION_ID_KEY = "treqlio_session_id";
 const LAST_ACTIVE_KEY = "treqlio_last_active";
@@ -11,7 +16,8 @@ function randomId(): string {
   }
 }
 
-/** Persists forever in localStorage — the same visitor across sessions. */
+/** Kept in localStorage — the same visitor across sessions — until analytics
+ *  consent is withdrawn or the browser's data is cleared. */
 export function getVisitorId(): string {
   try {
     const existing = localStorage.getItem(VISITOR_ID_KEY);
@@ -46,5 +52,15 @@ export function getSessionId(): string {
     return sessionId;
   } catch {
     return "unknown";
+  }
+}
+
+export function clearTrackingIdentity(): void {
+  try {
+    localStorage.removeItem(VISITOR_ID_KEY);
+    localStorage.removeItem(LAST_ACTIVE_KEY);
+    sessionStorage.removeItem(SESSION_ID_KEY);
+  } catch {
+    // Storage blocked: nothing was stored.
   }
 }
