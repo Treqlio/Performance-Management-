@@ -57,6 +57,11 @@
 #   - No Cross-Origin-Opener-Policy on purpose: same-origin cuts the window
 #     link that GTM Preview / Tag Assistant uses to connect to the site.
 #
+# Indexing: the Pages project's own address serves the same site, so the rule
+# for it below asks search engines not to index that copy. Cloudflare matches
+# a rule that starts with https:// against the host too, so treqlio.com isn't
+# affected. (Preview deployments already get noindex from Cloudflare.)
+#
 # Caching: only /assets/* has content hashes in its filenames, so only it is
 # immutable. HTML keeps Pages' default (max-age=0, must-revalidate).
 /*
@@ -65,6 +70,9 @@
   Strict-Transport-Security: max-age=31536000
   X-Frame-Options: DENY
   Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' https://*.clarity.ms https://www.googletagmanager.com; connect-src 'self' https://*.clarity.ms https://c.bing.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://www.google.com/g/collect; style-src 'self'; style-src-attr 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: https://*.clarity.ms https://c.bing.com https://www.googletagmanager.com https://*.google-analytics.com; frame-src https://www.googletagmanager.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'
+
+https://performance-management-2h0.pages.dev/*
+  X-Robots-Tag: noindex
 
 /assets/*
   Cache-Control: public, max-age=31536000, immutable

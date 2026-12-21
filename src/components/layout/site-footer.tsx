@@ -28,8 +28,8 @@ export function SiteFooter() {
           padding — pt/pb and the gap before the copyright row are each
           noticeably less than a content section, so the footer reads as
           compact and deliberate instead of a mostly-empty block. */}
-      <div className="mx-auto max-w-6xl px-[var(--spacing-gutter)] pb-8 pt-14 lg:px-[var(--spacing-gutter-lg)] lg:pt-16">
-        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_repeat(3,minmax(0,auto))] lg:gap-10">
+      <div className="mx-auto max-w-6xl px-[var(--spacing-gutter)] pt-14 pb-8 lg:px-[var(--spacing-gutter-lg)] lg:pt-16">
+        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_repeat(4,minmax(0,auto))] lg:gap-10">
           <div className="max-w-sm sm:col-span-2 lg:col-span-1">
             <a
               href="/"

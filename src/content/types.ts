@@ -102,6 +102,33 @@ export interface HeroRecentUpdate {
   timeAgo: string;
 }
 
+/** One block of a long-form page (src/components/marketing/article-page.tsx).
+ *  Whatever is set is shown in this order. */
+export interface ArticleSection {
+  title: string;
+  paragraphs?: string[];
+  /** Sub-sections, each with its own <h3>. */
+  items?: { title: string; body: string }[];
+  table?: { caption: string; head: string[]; rows: string[][] };
+  bullets?: string[];
+  note?: string;
+}
+
+/** The product overview and the two guides. Text about KPIs in general and
+ *  text about Treqlio stay in separate sections, so nobody reads a general
+ *  best practice as a Treqlio feature. */
+export interface ArticleContent {
+  eyebrow: string;
+  title: string;
+  /** The direct answer to the page's question, in the first paragraph. */
+  intro: string;
+  sections: ArticleSection[];
+  faqTitle: string;
+  faqs: FaqItem[];
+  related: { title: string; links: NavLink[] };
+  cta: { title: string; body: string; link: NavLink };
+}
+
 export interface FooterLinkColumn {
   title: string;
   links: NavLink[];

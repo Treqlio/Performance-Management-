@@ -5,6 +5,19 @@ export const faqHeading = {
   title: "Questions, answered.",
 };
 
+/** Longer reads linked beside the FAQ. */
+export const faqGuides = [
+  { label: "See the product overview", href: "/product/" },
+  { label: "What is KPI management?", href: "/what-is-kpi-management/" },
+  {
+    label: "KPI management vs spreadsheets",
+    href: "/kpi-management-vs-spreadsheets/",
+  },
+];
+
+/** Search engines and AI assistants quote these one at a time, so each answer
+ *  has to be true and clear on its own: name Treqlio, and say "designed to" or
+ *  "planned" for anything people can't use yet. */
 export const faqs: FaqItem[] = [
   {
     question: "What is Treqlio?",

@@ -153,7 +153,12 @@ function StoryPanel({
  * KPI Showcase, and full-disclosure product teaser sections — their jobs
  * all converge here into a single narrative.
  */
-export function ProductStory() {
+export function ProductStory({
+  title = productStoryIntro.title,
+}: {
+  /** The default follows on from the homepage section before it. */
+  title?: string;
+}) {
   const [activeId, setActiveId] = React.useState(productStoryStages[0].id);
   // The panel on screen: trails activeId while the previous one animates out.
   const [visibleId, setVisibleId] = React.useState(activeId);
@@ -180,7 +185,7 @@ export function ProductStory() {
             {productStoryIntro.eyebrow}
           </p>
           <h2 className="text-foreground mt-3 text-3xl font-medium tracking-tight sm:text-4xl">
-            {productStoryIntro.title}
+            {title}
           </h2>
           <p className="text-muted-foreground mt-4 text-lg">
             {productStoryIntro.description}

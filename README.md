@@ -46,7 +46,7 @@ After committing a change to page copy in `src/content/`, run `npm run build` an
 
 ## Pages
 
-Five real, statically-generated pages — each its own Vite HTML entry point,
+Eight real, statically-generated pages — each its own Vite HTML entry point,
 no client-side router:
 
 | Route | Entry |
@@ -54,9 +54,14 @@ no client-side router:
 | `/` | `index.html` → `src/main.tsx` → `src/App.tsx` |
 | `/about/` | `about/index.html` → `src/pages/about/` |
 | `/contact/` | `contact/index.html` → `src/pages/contact/` |
+| `/product/` | `product/index.html` → `src/pages/product/` |
+| `/kpi-management-vs-spreadsheets/` | `kpi-management-vs-spreadsheets/index.html` → `src/pages/kpi-vs-spreadsheets/` |
+| `/what-is-kpi-management/` | `what-is-kpi-management/index.html` → `src/pages/what-is-kpi-management/` |
 | `/privacy/` | `privacy/index.html` → `src/pages/privacy/` |
 | `/terms/` | `terms/index.html` → `src/pages/terms/` |
 | 404 fallback | `404.html` → `src/pages/not-found/` |
+
+To add a page: copy an HTML entry (title, description, canonical, Open Graph and breadcrumb), then register it in `vite.config.ts`, `src/entry-server.tsx` and `scripts/generate-sitemap.mjs`. The build fails if a page's metadata or structured data is missing or duplicated.
 
 ## Privacy and consent
 
@@ -69,10 +74,11 @@ Google Tag Manager/GA4, Treqlio's own usage events and Microsoft Clarity run onl
 ## Folder Structure
 
 ```
-index.html, about/, contact/, privacy/, terms/, 404.html   # HTML entries
+index.html, about/, contact/, product/, kpi-management-vs-spreadsheets/,
+what-is-kpi-management/, privacy/, terms/, 404.html   # HTML entries
 src/
 ├── App.tsx, main.tsx      # Landing page entry
-├── pages/                 # Secondary pages (about, contact, privacy, terms, not-found)
+├── pages/                 # Every page except the landing page
 ├── components/
 │   ├── ui/                 # Base UI primitives (shadcn-compatible)
 │   ├── layout/              # Header, footer, shared marketing layout

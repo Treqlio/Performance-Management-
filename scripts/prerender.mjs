@@ -20,8 +20,9 @@
 //
 // Fails the build (exit 1) rather than shipping a broken page if any page
 // throws, renders (nearly) empty, has no <h1>, still contains React
-// streaming output, if the FAQ structured data doesn't match faq.ts and the
-// visible answers, if an email address isn't protected by email_off, or if a
+// streaming output, if the structured data isn't exactly one of each
+// expected type or doesn't match the page's own title, URL and visible FAQ,
+// if two pages share a title or description, if an email address isn't protected by email_off, or if a
 // placeholder/stylesheet/CSP header isn't found
 // exactly where expected.
 import { createHash } from "node:crypto";
@@ -80,10 +81,41 @@ const escapeHtml = (text) =>
       })[char]
   );
 
+const unescapeHtml = (text) =>
+  text
+    .replaceAll("&quot;", '"')
+    .replaceAll("&#39;", "'")
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&amp;", "&");
+
+/** The title, description and canonical URL in a page's <head>. */
+function readHead(file, html) {
+  const read = (name, pattern) => {
+    const matches = [...html.matchAll(pattern)];
+    if (matches.length !== 1)
+      fail(`${file}: expected one ${name}, found ${matches.length}`);
+    return unescapeHtml(matches[0][1]);
+  };
+  return {
+    title: read("<title>", /<title>([^<]+)<\/title>/g),
+    description: read(
+      "meta description",
+      /<meta\s+name="description"\s+content="([^"]+)"/g
+    ),
+    canonical: read(
+      "canonical link",
+      /<link\s+rel="canonical"\s+href="([^"]+)"/g
+    ),
+  };
+}
+
+const PAGE_TYPES = ["WebPage", "AboutPage", "ContactPage"];
+const seen = new Map(); // every title, description and canonical so far
 let organization; // the first page's Organization block, to compare the rest to
 
 /** Checks the JSON-LD in a finished page, as a crawler would read it. */
-function checkJsonLd(file, html, markup) {
+function checkJsonLd(file, html, markup, head) {
   const blocks = [...html.matchAll(JSON_LD_SCRIPT)].map(([, text]) => {
     try {
       return JSON.parse(text);
@@ -91,13 +123,16 @@ function checkJsonLd(file, html, markup) {
       return fail(`${file}: invalid JSON-LD: ${error.message}`);
     }
   });
-  const ofType = (type) => blocks.filter((block) => block["@type"] === type);
+  const ofType = (...types) =>
+    blocks.filter((block) => types.includes(block["@type"]));
 
   const isRealPage = file !== "404.html";
+  const faqs = entry.faqsFor(file);
   for (const [type, expected] of [
     ["Organization", isRealPage ? 1 : 0],
     ["WebSite", isRealPage ? 1 : 0],
-    ["FAQPage", file === "index.html" ? 1 : 0],
+    ["BreadcrumbList", isRealPage && file !== "index.html" ? 1 : 0],
+    ["FAQPage", faqs.length ? 1 : 0],
   ])
     if (ofType(type).length !== expected)
       fail(
@@ -109,18 +144,25 @@ function checkJsonLd(file, html, markup) {
     organization ??= current;
     if (current !== organization)
       fail(`${file}: Organization JSON-LD differs from the other pages`);
+
+    const webPages = ofType(...PAGE_TYPES);
+    if (webPages.length !== 1 || webPages[0].url !== head.canonical)
+      fail(`${file}: expected one WebPage JSON-LD block for this page's URL`);
+    for (const list of ofType("BreadcrumbList"))
+      if (list.itemListElement.at(-1)?.item !== head.canonical)
+        fail(`${file}: the breadcrumb doesn't end at this page's URL`);
   }
 
   for (const faqPage of ofType("FAQPage")) {
     const questions = faqPage.mainEntity ?? [];
-    if (questions.length !== entry.faqs.length)
+    if (questions.length !== faqs.length)
       fail(
-        `${file}: FAQPage has ${questions.length} questions, faq.ts has ${entry.faqs.length}`
+        `${file}: FAQPage has ${questions.length} questions, its content has ${faqs.length}`
       );
-    entry.faqs.forEach(({ question, answer }, index) => {
+    faqs.forEach(({ question, answer }, index) => {
       const item = questions[index];
       if (item.name !== question || item.acceptedAnswer?.text !== answer)
-        fail(`${file}: FAQPage doesn't match faq.ts at "${question}"`);
+        fail(`${file}: FAQPage doesn't match its content at "${question}"`);
       for (const text of [question, answer])
         if (!markup.includes(escapeHtml(text)))
           fail(`${file}: FAQ text isn't on the page: "${text}"`);
@@ -158,7 +200,14 @@ for (const file of Object.keys(entry.pages)) {
     () => `${EMAIL_OFF}<div id="root">${markup}</div>${EMAIL_ON}`
   );
 
-  const jsonLd = entry.jsonLdFor(file);
+  // 404.html has no canonical, and nothing to describe.
+  const head = file === "404.html" ? null : readHead(file, html);
+  for (const [name, value] of Object.entries(head ?? {})) {
+    if (seen.has(value))
+      fail(`${file}: same ${name} as ${seen.get(value)}: "${value}"`);
+    seen.set(value, file);
+  }
+  const jsonLd = entry.jsonLdFor(file, head);
   const placeholders = html.match(JSON_LD_PLACEHOLDER)?.length ?? 0;
   if (placeholders !== (jsonLd.length ? 1 : 0))
     fail(`${file}: found ${placeholders} json-ld placeholders`);
@@ -171,7 +220,7 @@ for (const file of Object.keys(entry.pages)) {
       )
       .join("\n    ")
   );
-  checkJsonLd(file, html, markup);
+  checkJsonLd(file, html, markup, head);
 
   const links = [...html.matchAll(STYLESHEET_LINK)];
   if (links.length !== 1)

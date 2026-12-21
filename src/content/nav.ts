@@ -1,8 +1,8 @@
 import type { NavLink } from "./types";
 
 export const primaryNavLinks: NavLink[] = [
-  { label: "Product", href: "/#product-story" },
-  { label: "For HR", href: "/#who-its-for" },
+  { label: "Product", href: "/product/" },
+  { label: "Who it's for", href: "/#who-its-for" },
   { label: "FAQ", href: "/#faq" },
 ];
 

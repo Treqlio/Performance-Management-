@@ -7,9 +7,19 @@ export const footerColumns: FooterLinkColumn[] = [
   {
     title: "Product",
     links: [
-      { label: "Product", href: "/#product-story" },
-      { label: "For HR", href: "/#who-its-for" },
+      { label: "Product overview", href: "/product/" },
+      { label: "Who it's for", href: "/#who-its-for" },
       { label: "FAQ", href: "/#faq" },
+    ],
+  },
+  {
+    title: "Guides",
+    links: [
+      { label: "What is KPI management?", href: "/what-is-kpi-management/" },
+      {
+        label: "KPI management vs spreadsheets",
+        href: "/kpi-management-vs-spreadsheets/",
+      },
     ],
   },
   {

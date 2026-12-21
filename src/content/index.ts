@@ -16,3 +16,6 @@ export * from "./contact";
 export * from "./legal";
 export * from "./site";
 export * from "./consent";
+export * from "./product";
+export * from "./kpi-vs-spreadsheets";
+export * from "./what-is-kpi-management";

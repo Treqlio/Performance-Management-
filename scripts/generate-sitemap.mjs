@@ -8,6 +8,8 @@
 // - Full git history: uses the git dates. If the committed
 //   sitemap-dates.json differs, updates the file and FAILS the build until
 //   the update is committed, so shallow builds never publish a stale date.
+//   While a page's content has uncommitted changes, today's date is used and
+//   the build only warns: commit the updated file together with the content.
 // - Shallow clone or no git (e.g. a CI checkout, where every file looks as
 //   if it changed in the newest commit): uses sitemap-dates.json as is.
 //
@@ -34,6 +36,9 @@ const PAGES = {
   ),
   "/about/": content("about"),
   "/contact/": content("contact"),
+  "/product/": content("product", "product-story"),
+  "/kpi-management-vs-spreadsheets/": content("kpi-vs-spreadsheets"),
+  "/what-is-kpi-management/": content("what-is-kpi-management"),
   "/privacy/": content("legal"),
   "/terms/": content("legal"),
 };
@@ -65,6 +70,8 @@ const committed = JSON.parse(
     : readFileSync(DATES_FILE, "utf8")
 );
 const dates = {};
+const today = new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD, local time
+const uncommitted = [];
 
 for (const [route, files] of Object.entries(PAGES)) {
   for (const file of files)
@@ -72,9 +79,12 @@ for (const [route, files] of Object.entries(PAGES)) {
   if (!existsSync(resolve("dist", `.${route}`, "index.html")))
     fail(`${route}: no built page in dist/`);
 
-  const date = fullHistory
-    ? git("log", "-1", "--format=%cs", "--", ...files)
-    : committed[route];
+  let date = committed[route];
+  if (fullHistory && git("status", "--porcelain", "--", ...files)) {
+    uncommitted.push(route);
+    date = today;
+  } else if (fullHistory)
+    date = git("log", "-1", "--format=%cs", "--", ...files);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? ""))
     fail(`${route}: no valid last-modified date (got "${date ?? ""}")`);
   dates[route] = date;
@@ -94,7 +104,14 @@ console.log(
 
 if (fullHistory && JSON.stringify(dates) !== JSON.stringify(committed)) {
   writeFileSync(DATES_FILE, `${JSON.stringify(dates, null, 2)}\n`);
-  fail(
-    `the committed ${DATES_FILE} is out of date. Run npm run build and commit ${DATES_FILE} (this build has just updated it).`
+  const isStale = Object.keys({ ...dates, ...committed }).some(
+    (route) => dates[route] !== committed[route] && !uncommitted.includes(route)
+  );
+  if (isStale)
+    fail(
+      `the committed ${DATES_FILE} is out of date. Run npm run build and commit ${DATES_FILE} (this build has just updated it).`
+    );
+  console.warn(
+    `sitemap: updated ${DATES_FILE} for uncommitted content (${uncommitted.join(", ")}). Commit it on the same day as the content.`
   );
 }

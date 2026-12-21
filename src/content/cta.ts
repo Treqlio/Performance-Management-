@@ -5,5 +5,5 @@ export const ctaSection = {
   disclosure: "Treqlio is currently in development.",
   honestyNote:
     "No fabricated customer logos or usage numbers here, just a recurring pattern we kept seeing: KPI tracking that starts in a simple spreadsheet and stays there long after it stops being simple.",
-  secondaryCta: { label: "Explore Treqlio", href: "/contact/" },
+  secondaryCta: { label: "Explore Treqlio", href: "/product/" },
 };

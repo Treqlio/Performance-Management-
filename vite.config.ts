@@ -22,6 +22,18 @@ export default defineConfig({
         contact: fileURLToPath(
           new URL("./contact/index.html", import.meta.url)
         ),
+        product: fileURLToPath(
+          new URL("./product/index.html", import.meta.url)
+        ),
+        kpiVsSpreadsheets: fileURLToPath(
+          new URL(
+            "./kpi-management-vs-spreadsheets/index.html",
+            import.meta.url
+          )
+        ),
+        whatIsKpiManagement: fileURLToPath(
+          new URL("./what-is-kpi-management/index.html", import.meta.url)
+        ),
         privacy: fileURLToPath(
           new URL("./privacy/index.html", import.meta.url)
         ),
