@@ -3,6 +3,9 @@
 //
 // 1. Prerender: writes the page's markup into <div id="root"></div>, so the
 //    content is in the HTML itself (view-source) and paints before any JS.
+//    Cloudflare's email_off comments go around it, so Email Address
+//    Obfuscation doesn't replace addresses with "[email protected]" (which
+//    crawlers would index, and which wouldn't match what React hydrates).
 // 2. Inline CSS: copies the site stylesheet into a <style> in <head>, so
 //    first paint doesn't wait for a separate CSS request. The original
 //    <link> is kept with media="print": it doesn't block rendering, but it
@@ -17,10 +20,11 @@
 // Fails the build (exit 1) rather than shipping a broken page if any page
 // throws, renders (nearly) empty, has no <h1>, still contains React
 // streaming output, if the FAQ structured data doesn't match faq.ts and the
-// visible answers, or if a placeholder/stylesheet/CSP header isn't found
+// visible answers, if an email address isn't protected by email_off, or if a
+// placeholder/stylesheet/CSP header isn't found
 // exactly where expected.
 import { createHash } from "node:crypto";
-import { readFile, writeFile } from "node:fs/promises";
+import { readdir, readFile, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 
@@ -29,6 +33,11 @@ const ROOT_PLACEHOLDER = '<div id="root"></div>';
 const JSON_LD_PLACEHOLDER = /<!-- json-ld:.*?-->/g;
 const JSON_LD_SCRIPT =
   /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g;
+const EMAIL_OFF = "<!--email_off-->";
+const EMAIL_ON = "<!--/email_off-->";
+const EMAIL = /mailto:|[\w.+-]+@[\w-]+(?:\.[\w-]+)+/;
+const OBFUSCATED_EMAIL =
+  /\/cdn-cgi\/l\/email-protection|\[email(?:\s|&nbsp;|&#160;)protected\]/;
 const MIN_MARKUP_LENGTH = 1000;
 const STYLESHEET_LINK =
   /<link rel="stylesheet" crossorigin href="(\/assets\/[^"]+\.css)">/g;
@@ -138,7 +147,10 @@ for (const file of Object.keys(entry.pages)) {
     fail(
       `${file}: expected exactly one ${ROOT_PLACEHOLDER}, found ${occurrences}`
     );
-  html = html.replace(ROOT_PLACEHOLDER, () => `<div id="root">${markup}</div>`);
+  html = html.replace(
+    ROOT_PLACEHOLDER, // Outside #root, so React never sees the comments.
+    () => `${EMAIL_OFF}<div id="root">${markup}</div>${EMAIL_ON}`
+  );
 
   const jsonLd = entry.jsonLdFor(file);
   const placeholders = html.match(JSON_LD_PLACEHOLDER)?.length ?? 0;
@@ -176,6 +188,23 @@ for (const file of Object.keys(entry.pages)) {
   console.log(
     `prerender: ${file} (${(markup.length / 1024).toFixed(1)} KB of markup, ${(css.length / 1024).toFixed(1)} KB CSS inlined)`
   );
+}
+
+// Re-read every built page, including ones that aren't prerendered.
+for (const file of await readdir(DIST, { recursive: true })) {
+  if (!file.endsWith(".html")) continue;
+  const html = await readFile(resolve(DIST, file), "utf8");
+  if (OBFUSCATED_EMAIL.test(html))
+    fail(`${file}: contains an obfuscated email address`);
+  const body = html.slice(html.indexOf("<body"));
+  const unprotected = body
+    .split(EMAIL_OFF)
+    .map((part, index) =>
+      index ? part.split(EMAIL_ON).slice(1).join("") : part
+    )
+    .join("");
+  if (EMAIL.test(unprotected))
+    fail(`${file}: email address outside ${EMAIL_OFF}...${EMAIL_ON}`);
 }
 
 const headersPath = resolve(DIST, "_headers");
