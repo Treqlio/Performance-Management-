@@ -17,7 +17,8 @@ export function SiteFooter() {
               aria-label="Treqlio home"
             >
               <img
-                src="/images/logo-mark.png"
+                src="/images/logo-mark-56.webp"
+                srcSet="/images/logo-mark-56.webp 2x, /images/logo-mark-112.webp 4x"
                 alt=""
                 width={24}
                 height={24}

@@ -34,7 +34,13 @@ export function AdminShell({ activeTab, onTabChange, children }: AdminShellProps
     <div className="bg-background flex min-h-screen">
       <aside className="bg-sidebar text-sidebar-foreground flex w-56 shrink-0 flex-col border-r border-sidebar-border">
         <div className="flex items-center gap-2 px-5 py-5">
-          <img src="/images/logo-mark.png" alt="" width={22} height={22} />
+          <img
+            src="/images/logo-mark-56.webp"
+            srcSet="/images/logo-mark-56.webp 2x, /images/logo-mark-112.webp 4x"
+            alt=""
+            width={22}
+            height={22}
+          />
           <span className="font-display text-sm font-semibold tracking-tight text-sidebar-accent-foreground">
             Treqlio Analytics
           </span>

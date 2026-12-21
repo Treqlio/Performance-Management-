@@ -28,6 +28,10 @@ function Headline({ text, className }: { text: string; className?: string }) {
   );
 }
 
+/** The panel used to be the 7th item in a 0.12s text stagger; it keeps
+ *  that same arrival time now that the text no longer animates. */
+const HERO_PANEL_DELAY = 6 * 0.12;
+
 export function Hero() {
   const shouldReduceMotion = useReducedMotion();
   const isDesktop = useMediaQuery("(min-width: 1024px)");
@@ -76,39 +80,33 @@ export function Hero() {
 
       <motion.div
         className="relative mx-auto grid max-w-6xl gap-16 px-[var(--spacing-gutter)] pb-[var(--spacing-section)] pt-[var(--spacing-section-lg)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:items-center lg:gap-8 lg:px-[var(--spacing-gutter-lg)] lg:pb-[var(--spacing-section-lg)] lg:pt-[calc(var(--spacing-section-lg)+1rem)]"
-        variants={staggerContainer(0.12)}
+        variants={staggerContainer(0, HERO_PANEL_DELAY)}
         initial={shouldReduceMotion ? "visible" : "hidden"}
         animate="visible"
       >
+        {/* The text column is plain, static markup — no entrance
+            animation. The subheading is the page's LCP element, and
+            Lighthouse only counts it once it's fully opaque, so fading the
+            copy in cost ~1s of LCP on mobile. Only the product panel below
+            keeps its entrance. */}
         <div className="lg:max-w-md">
-          <motion.p
-            variants={staggerItem}
-            className="text-muted-foreground flex items-center gap-2 text-xs font-semibold uppercase tracking-wide"
-          >
+          <p className="text-muted-foreground flex items-center gap-2 text-xs font-semibold uppercase tracking-wide">
             <span aria-hidden="true" className="bg-primary size-1.5 rounded-full" />
             {hero.eyebrow}
-          </motion.p>
+          </p>
 
           {/* Deliberately large and tight — the one thing on the page
               that should feel oversized. */}
-          <motion.div variants={staggerItem}>
-            <Headline
-              text={hero.headline}
-              className="text-foreground mt-6 text-balance text-4xl font-medium leading-[1.05] tracking-tight sm:text-5xl lg:text-[3.5rem]"
-            />
-          </motion.div>
+          <Headline
+            text={hero.headline}
+            className="text-foreground mt-6 text-balance text-4xl font-medium leading-[1.05] tracking-tight sm:text-5xl lg:text-[3.5rem]"
+          />
 
-          <motion.p
-            variants={staggerItem}
-            className="text-muted-foreground mt-5 text-pretty text-lg"
-          >
+          <p className="text-muted-foreground mt-5 text-pretty text-lg">
             {hero.subheadline}
-          </motion.p>
+          </p>
 
-          <motion.div
-            variants={staggerItem}
-            className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center"
-          >
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
             <Button asChild size="lg">
               <a
                 href={hero.primaryCta.href}
@@ -129,27 +127,21 @@ export function Hero() {
                 {hero.secondaryCta.label}
               </a>
             </Button>
-          </motion.div>
+          </div>
 
-          <motion.p
-            variants={staggerItem}
-            className="text-muted-foreground mt-5 text-sm"
-          >
+          <p className="text-muted-foreground mt-5 text-sm">
             {hero.audienceSignal}
-          </motion.p>
+          </p>
 
-          <motion.p
-            variants={staggerItem}
-            className="text-muted-foreground/70 mt-2 text-xs"
-          >
+          <p className="text-muted-foreground/70 mt-2 text-xs">
             {hero.disclaimer}
-          </motion.p>
+          </p>
         </div>
 
-        {/* One entrance beat, not three: this wrapper is the last item in
-            the same stagger sequence as the text (so it still arrives
-            after it), but with its own longer duration so it visibly
-            settles slower than the text above it. DashboardPreview no
+        {/* One entrance beat, not three: this wrapper is the hero's only
+            animated child, delayed (HERO_PANEL_DELAY) so it still arrives
+            after the text has been read, with its own longer duration so it
+            visibly settles. DashboardPreview no
             longer animates its own root — see revealDelay below — so
             there's a single, deliberate "text, then CTA, then product"
             rhythm instead of the panel and its internal cards racing to

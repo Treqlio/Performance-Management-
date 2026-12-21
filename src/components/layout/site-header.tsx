@@ -80,7 +80,13 @@ export function SiteHeader() {
           className="focus-visible:ring-ring flex items-center gap-2 justify-self-start rounded-sm focus-visible:outline-none focus-visible:ring-2"
           aria-label="Treqlio home"
         >
-          <img src="/images/logo-mark.png" alt="" width={28} height={28} />
+          <img
+            src="/images/logo-mark-56.webp"
+            srcSet="/images/logo-mark-56.webp 2x, /images/logo-mark-112.webp 4x"
+            alt=""
+            width={28}
+            height={28}
+          />
           <span className="font-display text-foreground text-lg font-semibold tracking-tight">
             Treqlio
           </span>
