@@ -113,6 +113,9 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       utmSource: extra.utm?.source ?? "",
       utmMedium: extra.utm?.medium ?? "",
       utmCampaign: extra.utm?.campaign ?? "",
+      ageConfirmed: input.ageConfirmed,
+      termsVersion: input.termsVersion,
+      privacyVersion: input.privacyVersion,
     });
   } catch (error) {
     console.error("Failed to save waitlist registration to D1", error);

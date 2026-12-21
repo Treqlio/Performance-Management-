@@ -5,6 +5,19 @@ export const waitlistForm = {
   successDescription:
     "Thanks for sharing how your team manages KPIs today. We'll review your answers and reach out as we build out early access.",
   resetLabel: "Submit another response",
+  confirmations: {
+    legend: "Before you register",
+    age: "I confirm that I am 18 years of age or older.",
+    terms: {
+      before: "I accept the ",
+      link: { label: "Terms of Service", href: "/terms/" },
+    },
+    privacy: {
+      before: "I have read the ",
+      link: { label: "Privacy Policy", href: "/privacy/" },
+    },
+    newTab: "(opens in a new tab)",
+  },
   optionalSectionLabel: "Optional: helps us tailor your access",
   fields: {
     name: { label: "Name", placeholder: "Jordan Lee" },

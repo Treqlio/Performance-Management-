@@ -7,7 +7,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAsyncFormStatus } from "@/hooks";
 import { waitlistSchema, type WaitlistInput } from "@/validations/waitlist";
-import { submitWaitlistRequest, WaitlistSubmissionError } from "@/services/waitlist";
+import {
+  submitWaitlistRequest,
+  WaitlistSubmissionError,
+} from "@/services/waitlist";
 import { waitlistForm } from "@/content/waitlist";
 import { trackEvent } from "@/utils/analytics";
 import { cn } from "@/utils";
@@ -23,6 +26,9 @@ const initialValues: WaitlistInput = {
   company: "",
   biggestChallenge: "",
   biggestChallengeOther: "",
+  ageConfirmed: false,
+  termsAccepted: false,
+  privacyAcknowledged: false,
 };
 
 // Shared field styling — the form sits on the CTA section's dark teal-900
@@ -52,10 +58,62 @@ function FieldError({
   children: React.ReactNode;
 }) {
   return (
-    <p id={id} className="text-danger-300 flex items-center gap-1.5 text-sm">
+    <p id={id} className="flex items-center gap-1.5 text-sm text-danger-300">
       <AlertCircle className="size-3.5 shrink-0" />
       {children}
     </p>
+  );
+}
+
+/** One required confirmation: a native checkbox, never ticked in advance. */
+function Confirmation({
+  id,
+  checked,
+  disabled,
+  error,
+  onChange,
+  children,
+}: {
+  id: string;
+  checked: boolean;
+  disabled: boolean;
+  error?: string;
+  onChange: (checked: boolean) => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex items-start gap-3">
+        <input
+          id={id}
+          type="checkbox"
+          checked={checked}
+          disabled={disabled}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
+          onChange={(event) => onChange(event.target.checked)}
+          className="mt-0.5 size-5 shrink-0 rounded-sm accent-teal-400 focus-visible:ring-2 focus-visible:ring-teal-300 focus-visible:outline-none"
+        />
+        <label htmlFor={id} className="text-left text-sm text-teal-100">
+          {children}
+        </label>
+      </div>
+      {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
+    </div>
+  );
+}
+
+function DocumentLink({ label, href }: { label: string; href: string }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener"
+      className="rounded-sm font-medium text-white underline underline-offset-4 focus-visible:ring-2 focus-visible:ring-teal-300 focus-visible:outline-none"
+    >
+      {label}
+      <span className="sr-only"> {waitlistForm.confirmations.newTab}</span>
+    </a>
   );
 }
 
@@ -69,9 +127,9 @@ export function WaitlistForm() {
   // registered — overrides the default success copy below with the
   // server's "already on the list" message instead. Reset whenever the
   // visitor starts a fresh submission.
-  const [duplicateMessage, setDuplicateMessage] = React.useState<
-    string | null
-  >(null);
+  const [duplicateMessage, setDuplicateMessage] = React.useState<string | null>(
+    null
+  );
 
   function updateField<K extends keyof WaitlistInput>(
     key: K,
@@ -119,7 +177,8 @@ export function WaitlistForm() {
         isNewLead = !submission.duplicate;
       } catch (error) {
         trackEvent("form_submit_error", {
-          reason: error instanceof WaitlistSubmissionError ? error.reason : "network",
+          reason:
+            error instanceof WaitlistSubmissionError ? error.reason : "network",
         });
         throw error;
       }
@@ -142,7 +201,9 @@ export function WaitlistForm() {
       >
         <CheckCircle2 className="size-8 text-teal-200" />
         <p className="font-medium text-white">
-          {duplicateMessage ? "You're already on the list." : waitlistForm.successTitle}
+          {duplicateMessage
+            ? "You're already on the list."
+            : waitlistForm.successTitle}
         </p>
         <p className="text-sm text-teal-100">
           {duplicateMessage ?? waitlistForm.successDescription}
@@ -154,7 +215,7 @@ export function WaitlistForm() {
             setDuplicateMessage(null);
             reset();
           }}
-          className="mt-1 rounded-sm text-sm font-medium text-teal-200 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300"
+          className="mt-1 rounded-sm text-sm font-medium text-teal-200 underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-teal-300 focus-visible:outline-none"
         >
           {waitlistForm.resetLabel}
         </button>
@@ -166,6 +227,9 @@ export function WaitlistForm() {
     <form
       onSubmit={handleSubmit}
       noValidate
+      // Clarity already hides what's typed; this also hides the choices made
+      // and any error text, whatever the project's masking setting.
+      data-clarity-mask="true"
       className="flex w-full flex-col gap-6"
       aria-describedby={status === "error" ? "waitlist-form-error" : undefined}
     >
@@ -431,12 +495,45 @@ export function WaitlistForm() {
         </div>
       </div>
 
+      <fieldset className="flex flex-col gap-3 border-t border-teal-800 pt-5">
+        <legend className="sr-only">{waitlistForm.confirmations.legend}</legend>
+        <Confirmation
+          id="waitlist-age"
+          checked={values.ageConfirmed}
+          disabled={isSubmitting}
+          error={fieldErrors.ageConfirmed}
+          onChange={(checked) => updateField("ageConfirmed", checked)}
+        >
+          {waitlistForm.confirmations.age}
+        </Confirmation>
+        <Confirmation
+          id="waitlist-terms"
+          checked={values.termsAccepted}
+          disabled={isSubmitting}
+          error={fieldErrors.termsAccepted}
+          onChange={(checked) => updateField("termsAccepted", checked)}
+        >
+          {waitlistForm.confirmations.terms.before}
+          <DocumentLink {...waitlistForm.confirmations.terms.link} />.
+        </Confirmation>
+        <Confirmation
+          id="waitlist-privacy"
+          checked={values.privacyAcknowledged}
+          disabled={isSubmitting}
+          error={fieldErrors.privacyAcknowledged}
+          onChange={(checked) => updateField("privacyAcknowledged", checked)}
+        >
+          {waitlistForm.confirmations.privacy.before}
+          <DocumentLink {...waitlistForm.confirmations.privacy.link} />.
+        </Confirmation>
+      </fieldset>
+
       <div aria-live="polite">
         {status === "error" && (
           <p
             id="waitlist-form-error"
             role="alert"
-            className="text-danger-300 flex items-center gap-1.5 text-sm"
+            className="flex items-center gap-1.5 text-sm text-danger-300"
           >
             <AlertCircle className="size-3.5 shrink-0" />
             {errorMessage}
@@ -457,7 +554,7 @@ export function WaitlistForm() {
         type="submit"
         disabled={isSubmitting}
         size="lg"
-        className="bg-neutral-0 hover:bg-teal-100 w-full self-center text-teal-900 sm:w-auto"
+        className="w-full self-center bg-neutral-0 text-teal-900 hover:bg-teal-100 sm:w-auto"
       >
         {isSubmitting ? (
           <>

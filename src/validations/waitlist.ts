@@ -16,6 +16,16 @@ export const waitlistSchema = z.object({
     .string()
     .trim()
     .max(200, "Keep this under 200 characters."),
+  // Three separate confirmations, never pre-ticked.
+  ageConfirmed: z
+    .boolean()
+    .refine((value) => value, "Confirm that you are 18 or older to register."),
+  termsAccepted: z
+    .boolean()
+    .refine((value) => value, "Accept the Terms of Service to register."),
+  privacyAcknowledged: z
+    .boolean()
+    .refine((value) => value, "Confirm that you have read the Privacy Policy."),
 });
 
 export type WaitlistInput = z.infer<typeof waitlistSchema>;

@@ -17,6 +17,9 @@ export interface NewLead {
   utmSource: string;
   utmMedium: string;
   utmCampaign: string;
+  ageConfirmed: boolean;
+  termsVersion: string;
+  privacyVersion: string;
 }
 
 interface LeadRow {
@@ -72,8 +75,9 @@ export async function insertLead(env: Env, lead: NewLead): Promise<{ duplicate: 
       `INSERT INTO leads (
          id, submitted_at_ist, created_at, name, email, email_normalized, role, company,
          company_size, current_method, biggest_challenge, landing_page,
-         utm_source, utm_medium, utm_campaign, lead_status
-       ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, 'New')
+         utm_source, utm_medium, utm_campaign, lead_status,
+         age_confirmed, terms_version, privacy_version, accepted_at
+       ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, 'New', ?16, ?17, ?18, ?3)
        ON CONFLICT (email_normalized) DO NOTHING`
     )
     .bind(
@@ -91,7 +95,10 @@ export async function insertLead(env: Env, lead: NewLead): Promise<{ duplicate: 
       lead.landingPage,
       lead.utmSource,
       lead.utmMedium,
-      lead.utmCampaign
+      lead.utmCampaign,
+      lead.ageConfirmed ? 1 : 0,
+      lead.termsVersion,
+      lead.privacyVersion
     )
     .run();
 

@@ -10,70 +10,127 @@ export interface LegalDocument {
   sections: LegalSection[];
 }
 
-const lastUpdated = "July 2026";
+/** The date each document last changed (YYYY-MM-DD). Shown on the page, and
+ *  stored with every early-access registration as the version the person
+ *  accepted, so update it whenever the text below changes. */
+export const termsVersion = "2026-12-21";
+export const privacyVersion = "2026-12-21";
+
+const formatDate = (isoDate: string) =>
+  new Date(isoDate).toLocaleDateString("en-US", {
+    dateStyle: "long",
+    timeZone: "UTC",
+  });
 
 export const privacyPolicy: LegalDocument = {
   title: "Privacy Policy",
-  lastUpdated,
+  lastUpdated: formatDate(privacyVersion),
   intro:
-    "This policy explains what information Treqlio collects, how it's used, and the choices you have. It applies to treqlio.com and the Treqlio application once you have an account.",
+    "This policy explains what information Treqlio collects through treqlio.com, why, who receives it, and the choices you have. The Treqlio product is still in development and has no user accounts yet. We'll update this policy before accounts open.",
   sections: [
     {
-      heading: "Information we collect",
+      heading: "Information you give us",
       body: [
-        "Account information: name, work email address, and organization details you provide when you apply for early access or create an account.",
-        "Product data: the KPIs, goals, and performance data you or your organization enter into Treqlio in order to use the platform.",
-        "Usage data: how you interact with Treqlio (pages visited, features used, and general device and browser information), collected to keep the product reliable and to understand what's actually being used.",
+        "Early-access registration: your name, work email address, job role, number of employees and how you manage KPIs today. Company name and your biggest KPI challenge are optional.",
+        "Your confirmations: that you are 18 or older, that you accept the Terms of Service and that you have read this policy. We store which version of each document you were shown and when you confirmed.",
+        "Emails: if you write to us, we receive your email address and whatever you include in the message.",
+      ],
+    },
+    {
+      heading: "Information collected automatically",
+      body: [
+        "Essential: our hosting provider processes your IP address and basic request details to deliver the site. When you submit the early-access form we also store your IP address with a counter, to limit abuse, and the page you registered from.",
+        "Optional: analytics and session replay, described below. Both are off unless you turn them on.",
+      ],
+    },
+    {
+      heading: "Analytics (optional)",
+      body: [
+        "If you allow analytics, we use Google Analytics, loaded through Google Tag Manager, and our own usage records. They cover the pages you view, how far you scroll, buttons and links you use, form steps you start or complete, the site that referred you, campaign labels in the link you followed, your device type, browser and operating system, and your approximate location (country and city).",
+        "Our own records are linked by a random visitor ID and a session ID stored in your browser. Google Analytics uses its own identifier, stored in cookies whose names start with _ga.",
+        "We use this to understand which pages are useful and to improve the site. We don't turn on advertising storage or ad personalization for Google's tools.",
+        "If you register while analytics is allowed, the campaign labels are saved with your registration.",
+      ],
+    },
+    {
+      heading: "Session replay and heatmaps (optional)",
+      body: [
+        "If you allow session replay, we use Microsoft Clarity. It records how visitors use our pages (clicks, taps, scrolling, mouse movement and the page content shown) so we can replay a visit and see heatmaps of where people click and scroll. It also receives your device, browser and approximate location.",
+        "What you type into form fields is hidden before it reaches Clarity. We also mask the whole early-access form, and remove email addresses and similar personal details from the page address.",
+        "Clarity sets cookies on our site (_clck and _clsk) and on Microsoft's own domains, including clarity.ms and bing.com. Microsoft explains its own use of data in the Microsoft Privacy Statement.",
+      ],
+    },
+    {
+      heading: "Your choices and how to withdraw consent",
+      body: [
+        "On your first visit we ask whether you want to accept all optional tools, reject them, or choose each one separately. Rejecting them doesn't limit what you can do on the site.",
+        "You can change or withdraw your choice at any time with the Privacy settings link at the bottom of every page. When you turn an option off, we stop using it from then on and remove its identifiers from our site in your browser. Cookies on Google's or Microsoft's own domains can only be cleared in your browser's settings.",
+        "Withdrawing doesn't erase information already collected. To ask for deletion, email hello@treqlio.com.",
+        "We store your choice, the date and the version of the notice in your browser. It isn't linked to a visitor ID. We ask again if the optional tools or their purposes change.",
+      ],
+    },
+    {
+      heading: "What we store in your browser",
+      body: [
+        "Essential: treqlio_consent (your privacy choice, kept until you clear it).",
+        "Analytics, only if allowed: treqlio_visitor_id and treqlio_last_active (kept until you withdraw or clear them), treqlio_session_id and treqlio_utm (removed when the tab closes), and Google's _ga cookies (up to two years, or less if your browser limits it).",
+        "Session replay, only if allowed: Microsoft's _clck (one year), _clsk (one day) and _cltk (removed when the tab closes).",
       ],
     },
     {
       heading: "How we use information",
       body: [
-        "To provide, maintain, and improve the Treqlio platform.",
-        "To communicate with you about your account, early-access status, and material changes to the service.",
-        "To understand product usage in aggregate, so we can prioritize what to build next.",
-        "To detect, investigate, and prevent fraud, abuse, or security incidents.",
+        "To manage the early-access list: confirming your registration, contacting you about early access and launch, and understanding which teams Treqlio could suit.",
+        "To answer your messages.",
+        "To keep the site secure and prevent abuse.",
+        "To understand and improve the site, using the optional tools you allow.",
+        "Registering for early access isn't consent to analytics or session replay, and it doesn't sign you up for unrelated marketing.",
       ],
     },
     {
-      heading: "How we share information",
+      heading: "Who receives information",
       body: [
         "We do not sell personal information.",
-        "We share information with service providers who help us operate Treqlio (for example, hosting and email delivery) under agreements that limit their use of it to providing that service.",
-        "We may disclose information if required by law, or to protect the rights, property, or safety of Treqlio, our users, or the public.",
-        "If Treqlio is involved in a merger, acquisition, or asset sale, information may be transferred as part of that transaction; we'll notify you before it becomes subject to a different privacy policy.",
+        "Cloudflare hosts the site and the database that holds registrations and our usage records.",
+        "Google provides Google Analytics and Tag Manager (if you allow analytics), and the Google Sheets and email services we use to manage registrations and send confirmation emails.",
+        "Microsoft provides Clarity (if you allow session replay).",
+        "These companies may process information in countries other than your own.",
+        "We may disclose information if required by law, or to protect the rights, property, or safety of Treqlio, our users, or the public. If Treqlio is involved in a merger, acquisition, or asset sale, information may be transferred as part of that transaction; we'll notify you before it becomes subject to a different privacy policy.",
       ],
     },
     {
-      heading: "Data retention",
+      heading: "How long we keep information",
       body: [
-        "We retain account and product data for as long as your account is active, and for a reasonable period afterward in case you reactivate it or as required for legal, accounting, or security purposes.",
-        "You can request deletion of your account and associated personal data at any time by contacting us. See Your rights below.",
+        "Early-access registrations: we intend to keep them until 12 months after Treqlio launches, or until you ask us to delete yours, whichever comes first.",
+        "IP addresses stored to limit abuse: we intend to keep them for 90 days.",
+        "Our own usage records: we intend to keep them for 14 months.",
+        "These are the periods we aim for. Deletion isn't automated, so some records may be kept a little longer until we remove them. You can ask us to delete information about you at any time.",
+        "Google and Microsoft keep analytics and replay data for the periods set in those services.",
       ],
     },
     {
       heading: "Security",
       body: [
-        "We use industry-standard technical and organizational safeguards to protect information against unauthorized access, alteration, disclosure, or destruction. No method of transmission or storage is completely secure, and we cannot guarantee absolute security.",
+        "We use technical and organizational safeguards to protect information, including encrypted connections and restricted access to registrations. No method of transmission or storage is completely secure, and we cannot guarantee absolute security.",
       ],
     },
     {
       heading: "Your rights",
       body: [
-        "Depending on where you live, you may have the right to access, correct, export, or delete the personal information we hold about you, and to object to or restrict certain processing.",
+        "Depending on where you live, you may have the right to access, correct, export, or delete the personal information we hold about you, to withdraw consent, to object to or restrict certain processing, and to complain to your data protection authority.",
         "To exercise any of these rights, contact us at hello@treqlio.com. We'll respond within a reasonable timeframe and in accordance with applicable law.",
       ],
     },
     {
-      heading: "Cookies",
+      heading: "Children",
       body: [
-        "We use essential cookies required for the site and application to function, and limited analytics cookies to understand aggregate usage. We do not use cookies for third-party advertising.",
+        "Treqlio is a product for businesses and isn't intended for anyone under 18. We ask people to confirm their age when they register, but we don't verify it. If you believe someone under 18 has registered, email us and we'll delete the registration.",
       ],
     },
     {
       heading: "Changes to this policy",
       body: [
-        "We may update this policy as Treqlio evolves. If we make material changes, we'll notify users by email or through the product before the changes take effect.",
+        "We may update this policy as Treqlio evolves. The date at the top shows the latest version. If we make material changes, we'll notify registered users by email or on this site before the changes take effect.",
       ],
     },
     {
@@ -87,16 +144,16 @@ export const privacyPolicy: LegalDocument = {
 
 export const termsOfService: LegalDocument = {
   title: "Terms of Service",
-  lastUpdated,
+  lastUpdated: formatDate(termsVersion),
   intro:
     "These terms govern your access to and use of Treqlio. By applying for early access, creating an account, or otherwise using Treqlio, you agree to these terms.",
   sections: [
     {
       heading: "Using Treqlio",
       body: [
-        "Treqlio is a KPI and performance management platform. You may use it only in compliance with these terms and all applicable laws.",
+        "Treqlio is a KPI management platform. You may use it only in compliance with these terms and all applicable laws.",
         "You're responsible for the accuracy of the data your organization enters into Treqlio, and for maintaining the confidentiality of your account credentials.",
-        "You must be at least 18 years old, or the age of legal majority in your jurisdiction, to create an account.",
+        "You must be at least 18 years old, or the age of legal majority in your jurisdiction, to register for early access or create an account.",
       ],
     },
     {

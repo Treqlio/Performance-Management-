@@ -1,3 +1,4 @@
+import { privacyVersion, termsVersion } from "@/content/legal";
 import type { WaitlistInput } from "@/validations/waitlist";
 import { getUtmParams } from "@/utils/utm-persistence";
 import { backoffDelayMs, delay, hasRetryAfter } from "@/utils/retry-backoff";
@@ -29,7 +30,8 @@ export interface WaitlistSubmissionResult {
  * Submits an early-access application (name, work email, company, role, company
  * size, current KPI-tracking method, and an optional free-text challenge) to
  * /api/waitlist, which appends it to the "Early Access Leads" Google Sheet
- * tab server-side. UTM/landing-page attribution is attached here (not part
+ * tab server-side. The versions of the Terms and Privacy Policy shown to the
+ * visitor go with it, and the server records when. UTM/landing-page attribution is attached here (not part
  * of WaitlistInput itself, so the form's own fields/shape never change).
  *
  * An Idempotency-Key is generated once per call and reused across the one
@@ -42,6 +44,8 @@ export async function submitWaitlistRequest(
   const idempotencyKey = crypto.randomUUID();
   const body = {
     ...input,
+    termsVersion,
+    privacyVersion,
     landingPage: window.location.pathname,
     utm: getUtmParams(),
   };
@@ -98,5 +102,8 @@ export async function submitWaitlistRequest(
     .then((data: { duplicate?: boolean; message?: string }) => data)
     .catch(() => ({}) as { duplicate?: boolean; message?: string });
 
-  return { duplicate: successBody.duplicate === true, message: successBody.message };
+  return {
+    duplicate: successBody.duplicate === true,
+    message: successBody.message,
+  };
 }

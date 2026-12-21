@@ -4,7 +4,8 @@ import { z } from "zod";
 // bundler doesn't read vite.config.ts's "@/*" alias), so this is a
 // deliberate, documented duplicate of src/validations/waitlist.ts's
 // `waitlistSchema` — keep the two in sync by hand if the form's fields
-// ever change.
+// ever change. The two *Version fields are added by
+// src/services/waitlist.ts, not by the form.
 export const waitlistSchema = z.object({
   name: z.string().trim().min(2, "Enter your name (at least 2 characters)."),
   email: z
@@ -18,6 +19,20 @@ export const waitlistSchema = z.object({
   company: z.string().trim(),
   biggestChallenge: z.string(),
   biggestChallengeOther: z.string().trim().max(200, "Keep this under 200 characters."),
+  // Three separate confirmations, never pre-ticked.
+  ageConfirmed: z
+    .boolean()
+    .refine((value) => value, "Confirm that you are 18 or older to register."),
+  termsAccepted: z
+    .boolean()
+    .refine((value) => value, "Accept the Terms of Service to register."),
+  privacyAcknowledged: z
+    .boolean()
+    .refine((value) => value, "Confirm that you have read the Privacy Policy."),
+  // Which versions of the documents the visitor was shown. Sent by the page
+  // itself, so a cached older page still records the version it displayed.
+  termsVersion: z.iso.date(),
+  privacyVersion: z.iso.date(),
 });
 
 export type WaitlistInput = z.infer<typeof waitlistSchema>;

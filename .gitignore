@@ -36,3 +36,6 @@ worker-configuration.d.ts
 
 # Claude Code local session data (may contain secrets)
 .claude/
+
+# Local database exports (contain personal data)
+/backups/
