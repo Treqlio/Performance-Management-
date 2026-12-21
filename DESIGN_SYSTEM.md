@@ -28,10 +28,13 @@ teal step is built from its hue. Buttons and links use `--color-primary`
 
 Signal amber means achievement states (a KPI target hit, a positive delta) AND
 the at-risk status ("Needs attention"). Nothing else: calls to action use the
-brand primary.
+brand primary, or white with `teal-900` text on dark teal sections.
 
 The `warning` scale is an alias of `signal`. Context tells the two meanings
 apart, not colour. Amber always pairs with dark text.
+
+Known exceptions: two admin dashboard charts (CTA performance and one traffic
+chart) use amber as a plain series colour, through `--color-chart-2`.
 
 ## Status colours
 

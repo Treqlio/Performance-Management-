@@ -82,6 +82,6 @@ src/
 
 ## Design Language
 
-Primary color: Deep teal (`#2a96a5`) — derived from the Treqlio logo.
+Primary color: Deep teal — brand anchor `#194a50` (`--color-teal-900`), sampled from the Treqlio logo; buttons and links use `#266f78` (`--color-primary`, `teal-700`). See `DESIGN_SYSTEM.md`.
 Signal amber = achievement states AND the at-risk status ("Needs attention"); nothing else.
 All design tokens are CSS custom properties, enabling runtime theming.

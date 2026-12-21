@@ -449,12 +449,15 @@ export function WaitlistForm() {
           of the full-width form, reading as "attached to the left column"
           instead of belonging to the form as a whole. Full width on
           mobile for a comfortable tap target; auto-width and centered
-          once the form is wide enough to read as one block. */}
+          once the form is wide enough to read as one block.
+
+          White, not the default primary: the form sits on a dark teal
+          section, where a teal button all but disappears (1.7:1). */}
       <Button
         type="submit"
         disabled={isSubmitting}
         size="lg"
-        className="w-full self-center sm:w-auto"
+        className="bg-neutral-0 hover:bg-teal-100 w-full self-center text-teal-900 sm:w-auto"
       >
         {isSubmitting ? (
           <>

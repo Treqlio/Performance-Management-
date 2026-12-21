@@ -53,19 +53,18 @@
 #   - https://c.bing.com: Clarity's c.gif pixel redirects there.
 #
 # Security headers:
-#   - HSTS includes subdomains, so EVERY *.treqlio.com host must work over
-#     HTTPS. Browsers remember this for a year.
-#   - COOP same-origin cuts the window link that GTM Preview / Tag Assistant
-#     uses to connect to the site.
+#   - HSTS covers treqlio.com only. Add includeSubDomains only once every
+#     *.treqlio.com host works over HTTPS: browsers remember it for a year.
+#   - No Cross-Origin-Opener-Policy on purpose: same-origin cuts the window
+#     link that GTM Preview / Tag Assistant uses to connect to the site.
 #
 # Caching: only /assets/* has content hashes in its filenames, so only it is
 # immutable. HTML keeps Pages' default (max-age=0, must-revalidate).
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
-  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Strict-Transport-Security: max-age=31536000
   X-Frame-Options: DENY
-  Cross-Origin-Opener-Policy: same-origin
   Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' https://*.clarity.ms https://www.googletagmanager.com; connect-src 'self' https://*.clarity.ms https://c.bing.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://www.google.com/g/collect; style-src 'self'; style-src-attr 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: https://*.clarity.ms https://c.bing.com https://www.googletagmanager.com https://*.google-analytics.com; frame-src https://www.googletagmanager.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'
 
 /assets/*
