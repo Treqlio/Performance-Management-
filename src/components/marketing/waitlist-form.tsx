@@ -452,7 +452,6 @@ export function WaitlistForm() {
           once the form is wide enough to read as one block. */}
       <Button
         type="submit"
-        variant="signal"
         disabled={isSubmitting}
         size="lg"
         className="w-full self-center sm:w-auto"
