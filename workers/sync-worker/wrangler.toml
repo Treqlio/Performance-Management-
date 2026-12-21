@@ -4,9 +4,11 @@
 # (wrangler.jsonc at the repo root) — Cloudflare Pages Functions cannot
 # run Cron Triggers, so this standalone Worker exists purely to:
 #   1. Consume the `treqlio-lead-sync` Queue (produced by
-#      functions/api/waitlist.ts on every new registration), and
+#      functions/api/waitlist.ts on every new registration),
 #   2. Run a periodic cron sweep for anything the queue delivery missed,
-#      or any row still `sync_status='pending'`/`sync_attempts < 5`.
+#      or any row still `sync_status='pending'`/`sync_attempts < 5`, and
+#   3. Once a day, delete records past the Privacy Policy's retention
+#      periods (src/retention.ts).
 #
 # Both paths deliver each lead to the SAME existing Apps Script Web App
 # (apps-script/Code.gs, unchanged) that already owns Sheets storage and
@@ -44,7 +46,9 @@ max_retries = 5
 dead_letter_queue = "treqlio-lead-sync-dlq"
 
 [triggers]
-crons = ["*/5 * * * *"]
+# Times are UTC. The daily one (03:00 IST) deletes records past their
+# retention period and must match RETENTION_CRON in src/retention.ts.
+crons = ["*/5 * * * *", "30 21 * * *"]
 
 # Secrets (set via `wrangler secret put`, from this directory):
 #   APPS_SCRIPT_URL

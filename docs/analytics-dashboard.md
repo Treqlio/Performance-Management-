@@ -324,6 +324,10 @@ intended database name before running it.
 - **Per-lead retry budget**: up to 5 total delivery attempts (`sync_attempts`). After the 5th
   failed attempt, a lead flips to `sync_status='failed'` and the sweep stops touching it
   automatically — it needs manual investigation (see §9).
+- **Retention**: once a day (21:30 UTC, 03:00 IST) the same Worker deletes rate-limit counters
+  (which contain IP addresses) older than 90 days and events older than 14 months, so the dashboard
+  can't look back further than that. Registrations are never deleted automatically. SQL:
+  `workers/sync-worker/src/retention.ts`; keep it in step with the Privacy Policy.
 - **Dead-letter queue**: `treqlio-lead-sync-dlq` only receives a message if the *queue consumer
   invocation itself* throws uncaught and exhausts the queue's own `max_retries: 5` — in normal
   operation this should rarely happen, since `syncOneLead` catches delivery failures internally

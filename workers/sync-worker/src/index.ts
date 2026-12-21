@@ -1,5 +1,6 @@
 import type { Env, LeadSyncMessage } from "./env";
 import { sendRegistrationToAppsScript, type RegistrationPayload } from "./apps-script-client";
+import { deleteExpiredRecords, RETENTION_CRON } from "./retention";
 
 const MAX_SYNC_ATTEMPTS = 5;
 const SWEEP_BATCH_SIZE = 50;
@@ -124,7 +125,8 @@ export default {
     }
   },
 
-  async scheduled(_event: ScheduledEvent, env: Env): Promise<void> {
+  async scheduled(event: ScheduledEvent, env: Env): Promise<void> {
+    if (event.cron === RETENTION_CRON) return deleteExpiredRecords(env);
     await sweepPendingLeads(env);
     await cleanupExpiredCache(env);
   },
