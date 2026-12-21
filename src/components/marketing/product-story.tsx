@@ -1,7 +1,7 @@
 import * as React from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   productStoryIntro,
   productStoryHeading,
@@ -76,6 +76,75 @@ function StoryVisual({
   );
 }
 
+/** Animation states of a stage panel's screenshot and caption: `before`
+ *  while the panel is hidden, then `shown`, then `exit` just before the
+ *  next stage replaces it. */
+const VISUAL_STATES = {
+  before: { opacity: 0, scale: 1.02, transition: { duration: 0 } },
+  shown: { opacity: 1, scale: 1, transition: transition.entrance },
+  exit: { opacity: 0, scale: 0.98, transition: transition.entrance },
+};
+const CAPTION_STATES = {
+  before: { opacity: 0, y: 6, transition: { duration: 0 } },
+  shown: { opacity: 1, y: 0, transition: transition.base },
+  exit: { opacity: 0, y: -6, transition: transition.base },
+};
+
+/** One stage's tab panel. Every panel is always in the DOM (forceMount) and
+ *  inactive ones are `hidden`, so each tab's aria-controls points at a real
+ *  element and all the text is in the prerendered HTML. */
+function StoryPanel({
+  stage,
+  state,
+  animated,
+  onExited,
+}: {
+  stage: (typeof productStoryStages)[number];
+  state: keyof typeof VISUAL_STATES;
+  animated: boolean;
+  onExited: () => void;
+}) {
+  return (
+    <TabsContent
+      value={stage.id}
+      forceMount
+      hidden={state === "before"}
+      className="mt-10 rounded-[var(--radius-xl)]"
+    >
+      {/* One large, dominant visual — a quiet scale + crossfade between
+          stages, not a slide or wipe. Restrained enough to feel like a
+          polished product tour, not an animation showcase. */}
+      <motion.div
+        data-reveal
+        initial={animated ? VISUAL_STATES.before : false}
+        animate={VISUAL_STATES[animated ? state : "shown"]}
+        onAnimationComplete={() => {
+          if (state === "exit") onExited();
+        }}
+      >
+        <StoryVisual stage={stage} />
+      </motion.div>
+
+      <motion.div
+        data-reveal
+        initial={animated ? CAPTION_STATES.before : false}
+        animate={CAPTION_STATES[animated ? state : "shown"]}
+        className="mx-auto mt-6 max-w-xl text-center"
+      >
+        <p className="text-primary text-sm font-medium italic">
+          {stage.prompt}
+        </p>
+        <h3 className="text-foreground mt-2 text-xl font-semibold">
+          {stage.title}
+        </h3>
+        <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
+          {stage.description}
+        </p>
+      </motion.div>
+    </TabsContent>
+  );
+}
+
 /**
  * The product showcase that pays off Current vs Treqlio: one large,
  * dominant screenshot at a time, with a slim text-tab stage nav (not a
@@ -86,12 +155,13 @@ function StoryVisual({
  */
 export function ProductStory() {
   const [activeId, setActiveId] = React.useState(productStoryStages[0].id);
+  // The panel on screen: trails activeId while the previous one animates out.
+  const [visibleId, setVisibleId] = React.useState(activeId);
   const shouldReduceMotion = useHydrationSafeReducedMotion();
-  const stage =
-    productStoryStages.find((s) => s.id === activeId) ?? productStoryStages[0];
 
   function selectStage(id: string) {
     setActiveId(id);
+    if (shouldReduceMotion) setVisibleId(id);
     trackEvent("product_story_stage_select", { stage: id });
   }
 
@@ -137,49 +207,23 @@ export function ProductStory() {
               ))}
             </TabsList>
           </div>
-        </Tabs>
 
-        {/* One large, dominant visual — a quiet scale + crossfade between
-            stages, not a slide or wipe. Restrained enough to feel like a
-            polished product tour, not an animation showcase. */}
-        <div className="mt-10">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={stage.id}
-              data-reveal
-              initial={
-                shouldReduceMotion ? false : { opacity: 0, scale: 1.02 }
+          {productStoryStages.map((s) => (
+            <StoryPanel
+              key={s.id}
+              stage={s}
+              state={
+                s.id !== visibleId
+                  ? "before"
+                  : s.id === activeId
+                    ? "shown"
+                    : "exit"
               }
-              animate={{ opacity: 1, scale: 1 }}
-              exit={shouldReduceMotion ? undefined : { opacity: 0, scale: 0.98 }}
-              transition={transition.entrance}
-            >
-              <StoryVisual stage={stage} />
-            </motion.div>
-          </AnimatePresence>
-        </div>
-
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={stage.id}
-            data-reveal
-            initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={shouldReduceMotion ? undefined : { opacity: 0, y: -6 }}
-            transition={transition.base}
-            className="mx-auto mt-6 max-w-xl text-center"
-          >
-            <p className="text-primary text-sm font-medium italic">
-              {stage.prompt}
-            </p>
-            <h3 className="text-foreground mt-2 text-xl font-semibold">
-              {stage.title}
-            </h3>
-            <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
-              {stage.description}
-            </p>
-          </motion.div>
-        </AnimatePresence>
+              animated={!shouldReduceMotion}
+              onExited={() => setVisibleId(activeId)}
+            />
+          ))}
+        </Tabs>
 
         <p className="text-muted-foreground mx-auto mt-8 max-w-2xl text-center text-sm">
           {productStoryHeading.description}

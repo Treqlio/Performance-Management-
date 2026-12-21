@@ -11,8 +11,10 @@
  * the logo mark. Every other teal step is generated from that single hue
  * (H 186.5°) so the scale reads as one material, not an arbitrary set of
  * blues/greens. --color-signal-* is the deliberate counterpoint — a warm
- * amber pulled from the logo's arrowhead, reserved for ONE meaning: a KPI
- * target hit or a positive delta. It intentionally does not fill Tailwind/
+ * amber pulled from the logo's arrowhead, reserved for TWO meanings:
+ * achievement states (a KPI target hit, a positive delta) AND the at-risk
+ * status ("Needs attention"), via the --color-warning-* aliases. It
+ * intentionally does not fill Tailwind/
  * shadcn's `--color-accent` slot — that name is the standard shadcn subtle-
  * hover token (used by ghost/outline button and badge hover states) and
  * overloading it with an achievement color would make every hover state
@@ -71,8 +73,9 @@
   --color-teal-900: #194a50; /* exact logo value */
   --color-teal-950: #122d31;
 
-  /* Signal scale — H 38°, from the logo arrowhead. Achievement / positive
-     delta only. Always pairs with dark text (contrast note below). */
+  /* Signal scale — H 38°, from the logo arrowhead. Achievement states AND
+     the at-risk status only. Always pairs with dark text (contrast note
+     below). */
   --color-signal-50: #fef7ec;
   --color-signal-100: #fcedd4;
   --color-signal-200: #f9dca9;
@@ -104,7 +107,9 @@
   /* Status scales — hue-shifted from brand teal so "on target"/"informational
      teal UI" never get confused at a glance. Warning intentionally shares
      the signal hue (both read as "amber"); the distinction between them is
-     context (caution vs. achievement), not color. */
+     context (at-risk status vs. achievement), not color. Text on a -100
+     background: success-700 is 6.1:1 and warning-900 is 6.2:1; success-500
+     and warning-700 are only about 3.2:1 (fail AA). */
   --color-success-100: #e3f7ee;
   --color-success-300: #a8e6c9;
   --color-success-500: #2c9664;
@@ -161,9 +166,9 @@
   --color-signal-foreground: var(--color-neutral-900);
 
   /* KPI status pairs (badges, status dots) */
-  --color-status-on-track: var(--color-success-500);
+  --color-status-on-track: var(--color-success-700);
   --color-status-on-track-bg: var(--color-success-100);
-  --color-status-at-risk: var(--color-warning-700);
+  --color-status-at-risk: var(--color-warning-900);
   --color-status-at-risk-bg: var(--color-warning-100);
   --color-status-off-track: var(--color-danger-700);
   --color-status-off-track-bg: var(--color-danger-100);
@@ -318,7 +323,9 @@
   --color-signal: var(--color-signal-400);
   --color-signal-foreground: var(--color-neutral-950);
 
+  --color-status-on-track: var(--color-success-500);
   --color-status-on-track-bg: var(--color-success-900);
+  --color-status-at-risk: var(--color-warning-700);
   --color-status-at-risk-bg: var(--color-warning-900);
   --color-status-off-track-bg: var(--color-danger-900);
   --color-status-not-started-bg: var(--color-neutral-800);

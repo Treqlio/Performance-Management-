@@ -132,7 +132,7 @@ export function Hero() {
             {hero.audienceSignal}
           </p>
 
-          <p className="text-muted-foreground/70 mt-2 text-xs">
+          <p className="text-muted-foreground mt-2 text-xs">
             {hero.disclaimer}
           </p>
         </div>

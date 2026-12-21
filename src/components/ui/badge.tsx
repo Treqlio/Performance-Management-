@@ -14,8 +14,9 @@ const badgeVariants = cva(
         destructive:
           "border-transparent bg-destructive text-destructive-foreground shadow hover:bg-destructive/80",
         outline: "text-foreground",
-        /** Achievement / positive-delta only — e.g. "Target exceeded."
-         *  See DESIGN_SYSTEM.md for the Signal color's intended scope. */
+        /** Achievement states only — e.g. "Target exceeded." The at-risk
+         *  status, Signal amber's other use, has its own variant below.
+         *  See globals.css for the Signal color's intended scope. */
         signal: "border-transparent bg-signal-100 text-signal-900",
         // KPI status variants — driven by the status-* design tokens, which
         // already flip correctly in dark mode via globals.css, so no

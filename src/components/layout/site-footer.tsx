@@ -77,9 +77,9 @@ export function SiteFooter() {
 
           {footerColumns.map((column) => (
             <div key={column.title}>
-              <h3 className="text-foreground text-sm font-semibold">
+              <h2 className="text-foreground text-sm font-semibold">
                 {column.title}
-              </h3>
+              </h2>
               <ul className="mt-3 flex flex-col gap-2.5">
                 {column.links.map((link) => (
                   <li key={link.href}>

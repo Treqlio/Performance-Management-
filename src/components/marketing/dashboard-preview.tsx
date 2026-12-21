@@ -109,7 +109,7 @@ const ROW_STATUS_STYLES = {
   },
   "at-risk": {
     label: "Needs attention",
-    className: "bg-[var(--color-warning-100)] text-[var(--color-warning-700)]",
+    className: "bg-[var(--color-warning-100)] text-[var(--color-warning-900)]",
   },
 } as const satisfies Record<
   "on-track" | "at-risk",
@@ -125,7 +125,7 @@ function WindowChrome({ label }: { label: string }) {
         <span className="size-2 rounded-full bg-[var(--color-neutral-300)]" />
         <span className="size-2 rounded-full bg-[var(--color-neutral-300)]" />
       </span>
-      <span className="ml-1 font-mono text-[11px] text-[var(--color-neutral-500)]">
+      <span className="ml-1 font-mono text-[11px] text-[var(--color-neutral-600)]">
         {label}
       </span>
     </div>
@@ -204,7 +204,7 @@ export function DashboardPreview({ revealDelay = 0.3 }: DashboardPreviewProps) {
             <motion.div data-reveal variants={staggerItem}>
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--color-neutral-500)]">
+                  <p className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--color-neutral-600)]">
                     <Icon name={employeeKpi.icon} className="size-3" />
                     {employeeKpi.department}
                   </p>
@@ -235,7 +235,7 @@ export function DashboardPreview({ revealDelay = 0.3 }: DashboardPreviewProps) {
 
               <div className="mt-4 grid grid-cols-2 gap-4">
                 <div>
-                  <p className="text-[11px] text-[var(--color-neutral-500)]">
+                  <p className="text-[11px] text-[var(--color-neutral-600)]">
                     Target
                   </p>
                   <p className="mt-0.5 font-mono text-sm text-[var(--color-neutral-800)]">
@@ -243,7 +243,7 @@ export function DashboardPreview({ revealDelay = 0.3 }: DashboardPreviewProps) {
                   </p>
                 </div>
                 <div>
-                  <p className="text-[11px] text-[var(--color-neutral-500)]">
+                  <p className="text-[11px] text-[var(--color-neutral-600)]">
                     Current
                   </p>
                   <p className="mt-0.5 font-mono text-sm text-[var(--color-neutral-800)]">
@@ -263,7 +263,7 @@ export function DashboardPreview({ revealDelay = 0.3 }: DashboardPreviewProps) {
                 />
               </div>
 
-              <p className="mt-2 text-[11px] text-[var(--color-neutral-500)]">
+              <p className="mt-2 text-[11px] text-[var(--color-neutral-600)]">
                 Measurement period:{" "}
                 <span className="font-mono text-[var(--color-neutral-700)]">
                   {employeeKpi.measurementPeriod}
@@ -281,7 +281,7 @@ export function DashboardPreview({ revealDelay = 0.3 }: DashboardPreviewProps) {
                 <p className="font-mono text-lg font-medium tabular-nums text-[var(--color-neutral-900)]">
                   <CountUp value={teamSummary.employeeCount} decimals={0} />
                 </p>
-                <p className="mt-0.5 text-[11px] text-[var(--color-neutral-500)]">
+                <p className="mt-0.5 text-[11px] text-[var(--color-neutral-600)]">
                   {teamSummary.department} employees
                 </p>
               </div>
@@ -289,7 +289,7 @@ export function DashboardPreview({ revealDelay = 0.3 }: DashboardPreviewProps) {
                 <p className="font-mono text-lg font-medium tabular-nums text-[var(--color-neutral-900)]">
                   <CountUp value={teamSummary.kpiCount} decimals={0} />
                 </p>
-                <p className="mt-0.5 text-[11px] text-[var(--color-neutral-500)]">
+                <p className="mt-0.5 text-[11px] text-[var(--color-neutral-600)]">
                   KPIs tracked
                 </p>
               </div>
@@ -301,7 +301,7 @@ export function DashboardPreview({ revealDelay = 0.3 }: DashboardPreviewProps) {
                     decimals={0}
                   />
                 </p>
-                <p className="mt-0.5 text-[11px] text-[var(--color-neutral-500)]">
+                <p className="mt-0.5 text-[11px] text-[var(--color-neutral-600)]">
                   On track
                 </p>
               </div>
@@ -351,7 +351,7 @@ export function DashboardPreview({ revealDelay = 0.3 }: DashboardPreviewProps) {
               variants={staggerItem}
               className="hidden flex-col gap-2 border-t border-[var(--color-neutral-200)] pt-4 lg:flex"
             >
-              <p className="text-[11px] font-medium text-[var(--color-neutral-500)]">
+              <p className="text-[11px] font-medium text-[var(--color-neutral-600)]">
                 Recent activity
               </p>
               {heroPreview.recentUpdates.map((update) => (
@@ -376,7 +376,7 @@ export function DashboardPreview({ revealDelay = 0.3 }: DashboardPreviewProps) {
             <motion.p
               data-reveal
               variants={staggerItem}
-              className="text-center text-[10px] uppercase tracking-wide text-[var(--color-neutral-400)]"
+              className="text-center text-[10px] uppercase tracking-wide text-[var(--color-neutral-600)]"
             >
               Illustrative data
             </motion.p>
