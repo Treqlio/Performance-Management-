@@ -13,9 +13,10 @@
 //    (otherwise loading a lazy chunk re-injects it and re-fetches fonts).
 // 3. JSON-LD: writes the structured data from src/structured-data.ts into
 //    <head>, then re-reads the finished page and checks it.
-// 4. CSP: adds the SHA-256 of every inline <style> to style-src in the
-//    Content-Security-Policy(-Report-Only) header in dist/_headers, so the
-//    policy can allow exactly these styles instead of 'unsafe-inline'.
+// 4. CSP: adds the SHA-256 of every inline <script> and <style> to
+//    script-src and style-src in the Content-Security-Policy(-Report-Only)
+//    header in dist/_headers, so the policy can allow exactly these instead
+//    of 'unsafe-inline'.
 //
 // Fails the build (exit 1) rather than shipping a broken page if any page
 // throws, renders (nearly) empty, has no <h1>, still contains React
@@ -41,8 +42,12 @@ const OBFUSCATED_EMAIL =
 const MIN_MARKUP_LENGTH = 1000;
 const STYLESHEET_LINK =
   /<link rel="stylesheet" crossorigin href="(\/assets\/[^"]+\.css)">/g;
-const CSP_STYLE_SRC =
-  /^(\s*Content-Security-Policy(?:-Report-Only)?:.*?style-src 'self')/m;
+/** The CSP header line in _headers, up to the end of `directive` 'self'. */
+const cspSource = (directive) =>
+  new RegExp(
+    `^(\\s*Content-Security-Policy(?:-Report-Only)?:.*?\\b${directive} 'self')`,
+    "m"
+  );
 
 const fail = (message) => {
   console.error(`prerender: ${message}`);
@@ -58,6 +63,7 @@ try {
   fail(`could not load dist-ssr/entry-server.js: ${error?.stack ?? error}`);
 }
 
+const inlineScriptHashes = new Set();
 const inlineStyleHashes = new Set();
 
 /** Text as React escapes it in markup. */
@@ -183,6 +189,12 @@ for (const file of Object.keys(entry.pages)) {
   // <noscript> reveal rule) needs its hash in the CSP.
   for (const [, text] of html.matchAll(/<style>([\s\S]*?)<\/style>/g))
     inlineStyleHashes.add(sha256(text));
+  // Likewise every inline <script>. JSON-LD is data, so CSP ignores it.
+  for (const [, attributes, text] of html.matchAll(
+    /<script\b([^>]*)>([\s\S]*?)<\/script>/g
+  ))
+    if (!/\bsrc=|application\/ld\+json/.test(attributes))
+      inlineScriptHashes.add(sha256(text));
 
   await writeFile(path, html);
   console.log(
@@ -208,13 +220,17 @@ for (const file of await readdir(DIST, { recursive: true })) {
 }
 
 const headersPath = resolve(DIST, "_headers");
-const headers = await readFile(headersPath, "utf8");
-if (!CSP_STYLE_SRC.test(headers))
-  fail("dist/_headers: no CSP header with style-src 'self' to add hashes to");
-await writeFile(
-  headersPath,
-  headers.replace(CSP_STYLE_SRC, `$1 ${[...inlineStyleHashes].join(" ")}`)
-);
-console.log(
-  `prerender: added ${inlineStyleHashes.size} inline-style hashes to the CSP in dist/_headers`
-);
+let headers = await readFile(headersPath, "utf8");
+for (const [directive, hashes] of [
+  ["script-src", inlineScriptHashes],
+  ["style-src", inlineStyleHashes],
+]) {
+  if (!cspSource(directive).test(headers))
+    fail(`dist/_headers: no CSP header with ${directive} 'self'`);
+  headers = headers.replace(
+    cspSource(directive),
+    (match) => `${match} ${[...hashes].join(" ")}`
+  );
+  console.log(`prerender: added ${hashes.size} ${directive} hashes to the CSP`);
+}
+await writeFile(headersPath, headers);

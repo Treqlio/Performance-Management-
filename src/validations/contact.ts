@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "./zod";
 
 export const contactSchema = z.object({
   name: z.string().trim().min(2, "Enter your name (at least 2 characters)."),

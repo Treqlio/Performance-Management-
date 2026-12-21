@@ -16,10 +16,13 @@ interface ProvidersProps {
  * browser, which inherits that OS setting) rendered an almost-black page
  * while a desktop in light mode did not — the same site, two unrelated
  * themes, by accident rather than design.
+ *
+ * No `disableTransitionOnChange`: the theme never changes, and that option
+ * injects a <style> on every load, which the CSP would block.
  */
 export function Providers({ children }: ProvidersProps) {
   return (
-    <ThemeProvider attribute="class" forcedTheme="light" disableTransitionOnChange>
+    <ThemeProvider attribute="class" forcedTheme="light">
       {children}
     </ThemeProvider>
   );
