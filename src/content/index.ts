@@ -14,3 +14,4 @@ export * from "./waitlist";
 export * from "./about";
 export * from "./contact";
 export * from "./legal";
+export * from "./site";

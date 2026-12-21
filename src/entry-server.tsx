@@ -17,6 +17,11 @@ import PrivacyPage from "@/pages/privacy/PrivacyPage";
 import TermsPage from "@/pages/terms/TermsPage";
 import NotFoundPage from "@/pages/not-found/NotFoundPage";
 
+// For scripts/prerender.mjs: the structured data to write into each page,
+// and the FAQ source it checks the result against.
+export { jsonLdFor } from "@/structured-data";
+export { faqs } from "@/content/faq";
+
 /** dist-relative HTML file -> page component. */
 export const pages: Record<string, () => ReactNode> = {
   "index.html": () => <App />,

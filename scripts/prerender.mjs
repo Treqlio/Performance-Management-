@@ -8,13 +8,16 @@
 //    <link> is kept with media="print": it doesn't block rendering, but it
 //    tells Vite's chunk preloader the stylesheet is already on the page
 //    (otherwise loading a lazy chunk re-injects it and re-fetches fonts).
-// 3. CSP: adds the SHA-256 of every inline <style> to style-src in the
+// 3. JSON-LD: writes the structured data from src/structured-data.ts into
+//    <head>, then re-reads the finished page and checks it.
+// 4. CSP: adds the SHA-256 of every inline <style> to style-src in the
 //    Content-Security-Policy(-Report-Only) header in dist/_headers, so the
 //    policy can allow exactly these styles instead of 'unsafe-inline'.
 //
 // Fails the build (exit 1) rather than shipping a broken page if any page
 // throws, renders (nearly) empty, has no <h1>, still contains React
-// streaming output, or if a placeholder/stylesheet/CSP header isn't found
+// streaming output, if the FAQ structured data doesn't match faq.ts and the
+// visible answers, or if a placeholder/stylesheet/CSP header isn't found
 // exactly where expected.
 import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
@@ -23,6 +26,9 @@ import { resolve } from "node:path";
 
 const DIST = resolve("dist");
 const ROOT_PLACEHOLDER = '<div id="root"></div>';
+const JSON_LD_PLACEHOLDER = /<!-- json-ld:.*?-->/g;
+const JSON_LD_SCRIPT =
+  /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g;
 const MIN_MARKUP_LENGTH = 1000;
 const STYLESHEET_LINK =
   /<link rel="stylesheet" crossorigin href="(\/assets\/[^"]+\.css)">/g;
@@ -44,6 +50,68 @@ try {
 }
 
 const inlineStyleHashes = new Set();
+
+/** Text as React escapes it in markup. */
+const escapeHtml = (text) =>
+  text.replace(
+    /[&<>"']/g,
+    (char) =>
+      ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#x27;",
+      })[char]
+  );
+
+let organization; // the first page's Organization block, to compare the rest to
+
+/** Checks the JSON-LD in a finished page, as a crawler would read it. */
+function checkJsonLd(file, html, markup) {
+  const blocks = [...html.matchAll(JSON_LD_SCRIPT)].map(([, text]) => {
+    try {
+      return JSON.parse(text);
+    } catch (error) {
+      return fail(`${file}: invalid JSON-LD: ${error.message}`);
+    }
+  });
+  const ofType = (type) => blocks.filter((block) => block["@type"] === type);
+
+  const isRealPage = file !== "404.html";
+  for (const [type, expected] of [
+    ["Organization", isRealPage ? 1 : 0],
+    ["WebSite", isRealPage ? 1 : 0],
+    ["FAQPage", file === "index.html" ? 1 : 0],
+  ])
+    if (ofType(type).length !== expected)
+      fail(
+        `${file}: expected ${expected} ${type} JSON-LD block(s), found ${ofType(type).length}`
+      );
+
+  if (isRealPage) {
+    const current = JSON.stringify(ofType("Organization")[0]);
+    organization ??= current;
+    if (current !== organization)
+      fail(`${file}: Organization JSON-LD differs from the other pages`);
+  }
+
+  for (const faqPage of ofType("FAQPage")) {
+    const questions = faqPage.mainEntity ?? [];
+    if (questions.length !== entry.faqs.length)
+      fail(
+        `${file}: FAQPage has ${questions.length} questions, faq.ts has ${entry.faqs.length}`
+      );
+    entry.faqs.forEach(({ question, answer }, index) => {
+      const item = questions[index];
+      if (item.name !== question || item.acceptedAnswer?.text !== answer)
+        fail(`${file}: FAQPage doesn't match faq.ts at "${question}"`);
+      for (const text of [question, answer])
+        if (!markup.includes(escapeHtml(text)))
+          fail(`${file}: FAQ text isn't on the page: "${text}"`);
+    });
+  }
+}
 
 for (const file of Object.keys(entry.pages)) {
   let markup;
@@ -70,7 +138,22 @@ for (const file of Object.keys(entry.pages)) {
     fail(
       `${file}: expected exactly one ${ROOT_PLACEHOLDER}, found ${occurrences}`
     );
-  html = html.replace(ROOT_PLACEHOLDER, `<div id="root">${markup}</div>`);
+  html = html.replace(ROOT_PLACEHOLDER, () => `<div id="root">${markup}</div>`);
+
+  const jsonLd = entry.jsonLdFor(file);
+  const placeholders = html.match(JSON_LD_PLACEHOLDER)?.length ?? 0;
+  if (placeholders !== (jsonLd.length ? 1 : 0))
+    fail(`${file}: found ${placeholders} json-ld placeholders`);
+  // "<" is escaped so no text can ever close the <script> early.
+  html = html.replace(JSON_LD_PLACEHOLDER, () =>
+    jsonLd
+      .map(
+        (block) =>
+          `<script type="application/ld+json">${JSON.stringify(block).replaceAll("<", "\\u003c")}</script>`
+      )
+      .join("\n    ")
+  );
+  checkJsonLd(file, html, markup);
 
   const links = [...html.matchAll(STYLESHEET_LINK)];
   if (links.length !== 1)
@@ -81,7 +164,7 @@ for (const file of Object.keys(entry.pages)) {
   const css = await readFile(resolve(DIST, `.${href}`), "utf8");
   html = html.replace(
     link,
-    `<style>${css}</style>${link.replace(">", ' media="print">')}`
+    () => `<style>${css}</style>${link.replace(">", ' media="print">')}`
   );
 
   // Every inline <style> on the page (the stylesheet above and the
