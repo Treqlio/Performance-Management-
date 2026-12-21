@@ -77,13 +77,11 @@ export interface TeamSummary {
   onTrackPercent: number;
 }
 
-/** A role-based card in the "Who Treqlio Is For" section. `featured` marks
- *  the primary HR card so the component can give it distinct styling. */
+/** A role in the "Who it's for" section. */
 export interface AudienceItem {
   icon: IconName;
   title: string;
   description: string;
-  featured?: boolean;
 }
 
 /** One card in the "already using other tools?" category-distinction

@@ -1,6 +1,6 @@
 # Treqlio
 
-> Market-validation landing page for Treqlio, an HR-focused KPI management system.
+> Marketing site for Treqlio, a KPI management platform for businesses that have outgrown spreadsheets.
 
 ## Stack
 

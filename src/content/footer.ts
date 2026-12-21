@@ -1,7 +1,7 @@
 import type { FooterLinkColumn } from "./types";
 
 export const footerTagline =
-  "The KPI system for HR teams and the managers they work with.";
+  "The KPI management platform for businesses that have outgrown spreadsheets.";
 
 export const footerColumns: FooterLinkColumn[] = [
   {

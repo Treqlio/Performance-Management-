@@ -3,10 +3,10 @@ import { kpiExamples, teamSummaries } from "@/content/kpi-showcase";
 
 export const hero = {
   eyebrow: "Currently in development",
-  headline: "Stop managing employee KPIs in spreadsheets.",
+  headline: "Stop managing KPIs in spreadsheets.",
   subheadline:
-    "Treqlio gives HR and managers one place to set, assign, track and review employee and team KPIs, so nobody has to chase updates in a spreadsheet.",
-  audienceSignal: "For HR teams and managers who manage employee KPIs.",
+    "Treqlio is a KPI management platform for businesses that have outgrown spreadsheets: one place to set, assign, track and review KPIs, without chasing updates.",
+  audienceSignal: "For founders, HR managers and operations managers.",
   primaryCta: { label: "Join the Early Access List", href: "#waitlist" },
   secondaryCta: { label: "See how it works", href: "#product-story" },
   disclaimer: "No credit card required. Takes about 2 minutes.",

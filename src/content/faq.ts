@@ -22,61 +22,61 @@ export const faqs: FaqItem[] = [
   {
     question: "What is Treqlio?",
     answer:
-      "Treqlio is a KPI management system. It gives your team one place to set KPIs, assign owners and targets, track progress, and review results, instead of spreadsheets, chat threads and manual follow-ups.",
+      "Treqlio is a KPI management platform for businesses that have outgrown spreadsheets. It is designed to give a team one place to set KPIs, assign owners and targets, track progress and review results. Treqlio is currently in development and is taking early-access sign-ups.",
   },
   {
     question: "Who is Treqlio for?",
     answer:
-      "HR teams first, and the managers, department heads, and founders who work alongside them: anyone who currently tracks employee and team KPIs in spreadsheets and wants something more structured, without the size or setup of a full enterprise performance suite.",
-  },
-  {
-    question: "Can I upload KPI data we already track in spreadsheets?",
-    answer:
-      "Yes. Bring in your existing employee and KPI data from CSV or Excel rather than re-entering it by hand.",
-  },
-  {
-    question: "Is early access free?",
-    answer:
-      "Yes. Joining the early-access list is free and doesn't commit you to a purchase. We're using it to understand who Treqlio is for and build the product around real feedback, not to sell anything yet. We'll share pricing and terms before any paid pilot or subscription exists.",
-  },
-  {
-    question: "How is our performance information protected?",
-    answer:
-      "Your KPI and performance data belongs to your organization. We don't sell it, share it beyond what's needed to run the product, or use it for anything other than providing Treqlio to you. See our Privacy Policy for the full details.",
-  },
-  {
-    question: "Is Treqlio an HRMS?",
-    answer:
-      "No. Treqlio isn't payroll, attendance, recruitment, or a general HR records system. It's a focused KPI and performance-tracking layer that sits alongside whatever HR tools you already use.",
-  },
-  {
-    question: "Can I manage KPIs for different departments?",
-    answer:
-      "Yes. KPIs can belong to any department (Sales, Support, Marketing, Operations, HR, or others), each with its own owners, targets and measurement periods.",
-  },
-  {
-    question: "Can employees have their own KPIs?",
-    answer:
-      "Yes. KPIs can be owned by an individual or a team, and individual KPIs can roll up into team and organization-level goals.",
-  },
-  {
-    question: "Can managers track team performance?",
-    answer:
-      "Yes, that's the core of Treqlio. Managers get a single view of who's on track, who's at risk, and who needs attention, without opening separate spreadsheets for each person or team.",
-  },
-  {
-    question: "How is Treqlio different from Excel?",
-    answer:
-      "A spreadsheet only knows what someone typed into it, and every summary has to be rebuilt by hand. In Treqlio, each KPI has one owner and one place to update it, so the number a manager sees during a review reflects the current state, not a file exported three weeks ago.",
+      "Treqlio is for founders who want to see KPIs across the business, HR managers who track employee and department performance, and operations managers who monitor operational KPIs. It is designed for teams that track KPIs in spreadsheets today and want more structure without a full enterprise performance suite.",
   },
   {
     question: "Is Treqlio available yet?",
     answer:
-      "Not yet. Treqlio is currently in development, and we don't have a confirmed launch date. We're building it directly alongside the HR teams and managers who join early access, so it reflects how KPIs are actually tracked and reviewed.",
+      "Not yet. Treqlio is currently in development, and we don't have a confirmed launch date. You can join the early-access list to hear when it's ready to try.",
   },
   {
-    question: "How can I join early access?",
+    question: "Is Treqlio an HRMS?",
     answer:
-      "Fill out the short form below. It takes about two minutes and asks a few questions about how you manage KPIs today, so we can tell whether Treqlio is a good fit for your team.",
+      "No. Treqlio isn't an HRMS, and it doesn't handle payroll, attendance, leave or recruitment. It's a KPI management platform designed to sit alongside the HR tools you already use.",
+  },
+  {
+    question: "Is Treqlio a BI dashboard?",
+    answer:
+      "No. BI tools analyze and visualize business data from many sources. Treqlio is designed to manage the KPIs themselves: who owns each one, its target, its current value and how it's reviewed.",
+  },
+  {
+    question: "How is Treqlio different from Excel?",
+    answer:
+      "A spreadsheet only knows what someone last typed into it, and its summaries usually have to be maintained by hand. Treqlio is designed around one owner and one place to update each KPI, so a review starts from the current number rather than an old copy of a file.",
+  },
+  {
+    question: "Can I manage KPIs for different departments in Treqlio?",
+    answer:
+      "Treqlio is designed so that a KPI can belong to any department, such as Sales, Support, Marketing, Operations or HR, each with its own owners, targets and measurement periods. Treqlio is still in development.",
+  },
+  {
+    question: "Can employees have their own KPIs in Treqlio?",
+    answer:
+      "Treqlio is designed so that a KPI can be owned by an individual or a team, and individual KPIs can roll up into team and organization-level goals. Treqlio is still in development.",
+  },
+  {
+    question: "Can I import KPI data from spreadsheets into Treqlio?",
+    answer:
+      "Importing existing employee and KPI data from CSV or Excel files is planned for Treqlio. It isn't available yet, because Treqlio is still in development.",
+  },
+  {
+    question: "Is early access to Treqlio free?",
+    answer:
+      "Joining the Treqlio early-access list is free and doesn't commit you to a purchase. We'll share pricing and terms before any paid pilot or subscription exists.",
+  },
+  {
+    question: "How will Treqlio treat our performance data?",
+    answer:
+      "The KPI and performance data your organization enters into Treqlio will belong to your organization. We won't sell it or use it for anything other than providing Treqlio to you. The Privacy Policy on treqlio.com has the details.",
+  },
+  {
+    question: "How can I join Treqlio early access?",
+    answer:
+      "Fill out the short form on the Treqlio homepage. It takes about two minutes and asks a few questions about how you manage KPIs today, so we can tell whether Treqlio is a good fit for your team.",
   },
 ];

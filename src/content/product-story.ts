@@ -4,7 +4,7 @@ export const productStoryIntro = {
   eyebrow: "See it in action",
   title: "What that workflow looks like.",
   description:
-    "Three glimpses into the product, from HR's dashboard to an employee's KPI sheet to org-wide tracking. Evidence for the workflow above, not a separate feature list.",
+    "Three early product screens, shown from an HR team's view: an overview dashboard, an employee's KPI sheet and org-wide performance tracking.",
 };
 
 export const productStoryHeading = {

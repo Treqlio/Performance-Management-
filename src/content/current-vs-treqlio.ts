@@ -33,7 +33,8 @@ export const todayWorkflow: WorkflowStep[] = [
   {
     icon: "refresh-cw",
     label: "Manual consolidation",
-    description: "HR collects information from multiple sheets and consolidates it.",
+    description:
+      "HR collects information from multiple sheets and consolidates it.",
   },
   {
     icon: "clipboard-list",
@@ -75,7 +76,7 @@ export const treqlioPillars: Pillar[] = [
  *  states that employees, managers and HR are connected without
  *  documenting the submission/approval/notification mechanics behind it. */
 export const connectionNote =
-  "Keep employees, managers and HR connected throughout the performance cycle.";
+  "Designed to keep employees, managers, HR and leadership connected throughout the performance cycle.";
 
 export const shiftTransition = {
   eyebrow: "The shift",

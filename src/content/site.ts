@@ -29,6 +29,6 @@ export const organization = {
   url: "https://treqlio.com/",
   logo: "https://treqlio.com/images/logo-mark.png",
   description:
-    "Treqlio is a KPI management system for HR teams and managers. Set, assign, track and review employee and team KPIs in one place instead of spreadsheets and manual follow-ups.",
+    "Treqlio is a KPI management platform for businesses that have outgrown spreadsheets. It is being developed for founders, HR managers and operations managers.",
   email: contactContent.email,
 };

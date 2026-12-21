@@ -8,7 +8,7 @@ import { siteConfig } from "@/config/site";
  * is no server to generate it at request/build time in a static Vite app.
  */
 export const landingMetadata = {
-  title: "Treqlio: KPI management for HR teams and managers",
+  title: "Treqlio: KPI management platform beyond spreadsheets",
   description: siteConfig.description,
   canonical: siteConfig.url,
 };

@@ -1,12 +1,12 @@
 export const aboutContent = {
   eyebrow: "About Treqlio",
   title:
-    "We're building the KPI system for organizations that have outgrown spreadsheets.",
+    "We're building the KPI management platform for businesses that have outgrown spreadsheets.",
   intro:
-    "Most organizations still run performance management out of a spreadsheet: a file that's accurate the day it's built and stale a week later. Treqlio exists to replace that file with a system where the numbers update the moment someone records them, not once a quarter when someone rebuilds the file.",
+    "Treqlio is a KPI management platform for founders, HR managers and operations managers. Many organizations still run performance management out of a spreadsheet: a file that's accurate the day it's built and stale a week later. Treqlio is being built to replace that file with one shared place where a number changes when someone records it, not once a quarter when someone rebuilds the file.",
   mission: {
     title: "Mission",
-    body: "Help organizations replace Excel-based KPI management with a modern performance management platform.",
+    body: "Help organizations replace Excel-based KPI management with a dedicated KPI management platform.",
   },
   vision: {
     title: "Vision",
@@ -44,6 +44,6 @@ export const aboutContent = {
   },
   closing: {
     title: "Where we are today",
-    body: "Treqlio is currently in development. We're building it alongside the HR teams and managers who join early access, so the product reflects how KPIs are actually tracked and reviewed, not how we assume they are.",
+    body: "Treqlio is currently in development. We're building it for the founders, HR managers and operations managers who join early access, so the product reflects how KPIs are actually tracked and reviewed, not how we assume they are.",
   },
 };
