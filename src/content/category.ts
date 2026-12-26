@@ -2,7 +2,7 @@ import type { CategoryItem } from "./types";
 
 export const categoryHeading = {
   eyebrow: "Already using other tools?",
-  title: "What if we're already using an HR system?",
+  title: "Already using an HR system or BI tool?",
   description:
     "Treqlio isn't trying to replace what you have. It fills a specific gap next to it.",
 };
@@ -21,7 +21,7 @@ export const categoryItems: CategoryItem[] = [
   {
     icon: "target",
     title: "Treqlio manages your KPIs.",
-    body: "Employee and team KPIs, targets, ownership, progress and performance tracking.",
+    body: "Business, team and individual KPIs: targets, owners, progress and reviews.",
     featured: true,
   },
 ];

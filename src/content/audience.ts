@@ -19,7 +19,7 @@ export const audienceItems: AudienceItem[] = [
     icon: "user-cog",
     title: "HR Managers",
     description:
-      "Manage employee and department KPIs, with performance records and clear accountability.",
+      "Manage employee and department KPIs, with clear ownership and accountability.",
   },
   {
     icon: "workflow",

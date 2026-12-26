@@ -24,12 +24,12 @@ export const productContent: ArticleContent = {
           body: "Every KPI is designed to have an owner. When a number is missing or behind, it's clear who to ask.",
         },
         {
-          title: "Track progress as it happens",
+          title: "Track progress against targets",
           body: "Owners record the current value against the target. Progress and status are designed to come from those numbers rather than from a separate summary someone has to rebuild.",
         },
         {
           title: "Review with the same numbers",
-          body: "Employee KPIs are designed to roll up by department and across the organization, so a review starts from the latest recorded values instead of a round of file collecting.",
+          body: "Individual and team KPIs are designed to roll up by department and across the organization, so a review starts from the latest recorded values instead of a round of file collecting.",
         },
       ],
     },
@@ -42,7 +42,7 @@ export const productContent: ArticleContent = {
         },
         {
           title: "HR managers",
-          body: "Keep employee and department KPIs in one structured record, with less chasing for updates before each review cycle.",
+          body: "Keep employee and department KPIs in one place, with less chasing for updates before each review cycle.",
         },
         {
           title: "Operations managers",

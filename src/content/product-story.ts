@@ -4,7 +4,7 @@ export const productStoryIntro = {
   eyebrow: "See it in action",
   title: "What that workflow looks like.",
   description:
-    "Three early product screens, shown from an HR team's view: an overview dashboard, an employee's KPI sheet and org-wide performance tracking.",
+    "Three early product screens: a unified overview of business and team KPIs, an individual KPI sheet, and organization-wide KPI tracking.",
 };
 
 export const productStoryHeading = {
@@ -23,39 +23,40 @@ export const productStoryStages: ProductStoryStage[] = [
   {
     id: "overview",
     tabLabel: "Overview",
-    prompt: "HR's starting point for managing KPI workflows.",
-    title: "One dashboard for the whole org.",
+    prompt: "The starting point for everyone who manages KPIs.",
+    title: "A unified view of business and team KPIs.",
     description:
-      "Total employees, KPIs on track, and who needs attention, with department performance and a status breakdown at a glance.",
+      "How many KPIs are on track, which ones need attention, and how each department is progressing, in one overview.",
     image: "/images/corrected/hr-overview-corrected.png",
     imageAlt:
-      "Treqlio HR Overview dashboard showing total employees, total KPIs, on-track percentage, department performance, and a KPI status summary.",
+      "Early design of the Treqlio Overview screen showing total employees, total KPIs, on-track percentage, department performance, and a KPI status summary.",
     focal: "56% 28%",
     zoom: 1.5,
   },
   {
     id: "employee-kpi-sheet",
-    tabLabel: "Employee KPI Sheet",
-    prompt: "Where employees complete and submit their KPIs.",
-    title: "One sheet per employee, always current.",
+    tabLabel: "Individual KPI Sheet",
+    prompt: "Where each KPI owner records progress.",
+    title: "One KPI sheet per person.",
     description:
-      "Employees fill in targets and current values here, kept up to date as work progresses.",
+      "Each person sees the KPIs they own, with targets, and records current values against them for the chosen period.",
     image: "/images/corrected/employee-kpi-sheet-corrected.png",
     imageAlt:
-      "Treqlio Employee KPI Sheet screen showing an individual employee's KPIs with target, current value, and status.",
+      "Early design of the Treqlio Employee KPI Sheet screen showing one person's KPIs with target, current value, and status.",
     focal: "58% 48%",
     zoom: 1.5,
   },
   {
     id: "hr-performance-tracking",
-    tabLabel: "HR Performance Tracking",
-    prompt: "Where HR sees approved performance across employees and teams.",
-    title: "Org-wide visibility for HR.",
+    tabLabel: "Org-wide Tracking",
+    prompt:
+      "Where HR managers and leaders follow KPI progress across the organization.",
+    title: "KPI progress across the organization.",
     description:
-      "HR filters by department, designation, or review cycle and sees status and average scores roll up across the company.",
+      "Filter by department, role, person or review cycle to see KPI status and average scores across teams.",
     image: "/images/corrected/hr-performance-tracking-corrected.png",
     imageAlt:
-      "Treqlio HR Performance Tracking screen showing department and employee filters alongside a company-wide performance overview table.",
+      "Early design of the Treqlio HR Performance Tracking screen showing department and employee filters alongside an organization-wide KPI overview table.",
     focal: "58% 42%",
     zoom: 1.5,
   },

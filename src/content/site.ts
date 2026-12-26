@@ -29,6 +29,6 @@ export const organization = {
   url: "https://treqlio.com/",
   logo: "https://treqlio.com/images/logo-mark.png",
   description:
-    "Treqlio is a KPI management platform for businesses that have outgrown spreadsheets. It is being developed for founders, HR managers and operations managers.",
+    "Treqlio is a KPI management platform for businesses that have outgrown spreadsheets. It helps founders, HR managers and operations managers organize, assign, track and review business KPIs in one structured workspace. Treqlio is currently in development.",
   email: contactContent.email,
 };

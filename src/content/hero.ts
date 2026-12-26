@@ -31,7 +31,7 @@ const otherEmployees = kpiExamples.filter(
 );
 
 export const heroPreview = {
-  windowLabel: "Employee KPIs: Acme Co.",
+  windowLabel: "KPIs: Acme Co.",
   employeeKpi: featuredEmployee,
   teamSummary: featuredTeam,
   otherEmployees,
