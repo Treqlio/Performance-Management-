@@ -14,7 +14,7 @@ export interface LegalDocument {
  *  stored with every early-access registration as the version the person
  *  accepted, so update it whenever the text below changes. */
 export const termsVersion = "2026-12-21";
-export const privacyVersion = "2026-12-21";
+export const privacyVersion = "2026-12-26";
 
 const formatDate = (isoDate: string) =>
   new Date(isoDate).toLocaleDateString("en-US", {
@@ -102,9 +102,9 @@ export const privacyPolicy: LegalDocument = {
       heading: "How long we keep information",
       body: [
         "Early-access registrations: we intend to keep them until 12 months after Treqlio launches, or until you ask us to delete yours, whichever comes first.",
-        "IP addresses stored to limit abuse: we intend to keep them for 90 days.",
-        "Our own usage records: we intend to keep them for 14 months.",
-        "These are the periods we aim for. Deletion isn't automated, so some records may be kept a little longer until we remove them. You can ask us to delete information about you at any time.",
+        "IP addresses stored to limit abuse: 90 days after they were last recorded.",
+        "Our own usage records: 14 months.",
+        "These two are deleted automatically once a day. Deleted records can remain in our database provider's recovery history for up to 30 days. Registrations are removed by hand. You can ask us to delete information about you at any time.",
         "Google and Microsoft keep analytics and replay data for the periods set in those services.",
       ],
     },
